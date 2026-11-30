@@ -1,0 +1,16 @@
+{
+ "source": "https://download.cms.gov/openpayments/PGYR2024_P06302026_06032026/OP_DTL_GNRL_PGYR2024_P06302026_06032026.csv",
+ "rows_in_the_full_file": 15498687,
+ "rows_by_recipient_type": {
+  "Covered Recipient Non-Physician Practitioner": 5495656,
+  "Covered Recipient Physician": 9965643,
+  "Covered Recipient Teaching Hospital": 37388
+ },
+ "rows_naming_a_product_of_the_class": 208343,
+ "rows_by_product": {
+  "XARELTO": 77621,
+  "ELIQUIS": 130714,
+  "SAVAYSA": 8
+ },
+ "seconds": 353
+}

@@ -1,0 +1,14 @@
+{
+ "planted_defect": {
+  "passed": true,
+  "what": "Half the 2024 rows in a copy: prescribing_rows_change fails and stops"
+ },
+ "job_against_pandas": {
+  "passed": true,
+  "what": "The job's tables against step 12: 15 of 15 the same"
+ },
+ "job_stops_on_the_defect": {
+  "passed": true,
+  "what": "The job on the halved copy: stopped at monitors, nothing built"
+ }
+}

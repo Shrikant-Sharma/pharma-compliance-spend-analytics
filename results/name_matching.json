@@ -1,0 +1,115 @@
+{
+ "recipients_sampled": 8000,
+ "really_in_the_prescriber_file": 5319,
+ "prescribers": 276655,
+ "exact_name_and_state": {
+  "matches_made": 4884,
+  "right": 4841,
+  "wrong": 43,
+  "precision": 0.9911957411957412,
+  "recall": 0.9101334837375447,
+  "names_shared_by_two_or_more_prescribers_in_a_state": 1865
+ },
+ "by_cut_off": [
+  {
+   "cut_off": 1.0,
+   "matches_made": 4956,
+   "right": 4912,
+   "wrong": 44,
+   "precision": 0.9911218724778047,
+   "recall": 0.9234818574920097,
+   "tied_and_left_unmatched": 20
+  },
+  {
+   "cut_off": 0.98,
+   "matches_made": 4989,
+   "right": 4930,
+   "wrong": 59,
+   "precision": 0.9881739827620766,
+   "recall": 0.9268659522466629,
+   "tied_and_left_unmatched": 21
+  },
+  {
+   "cut_off": 0.96,
+   "matches_made": 5033,
+   "right": 4954,
+   "wrong": 79,
+   "precision": 0.9843035962646532,
+   "recall": 0.9313780785862004,
+   "tied_and_left_unmatched": 21
+  },
+  {
+   "cut_off": 0.94,
+   "matches_made": 5099,
+   "right": 4993,
+   "wrong": 106,
+   "precision": 0.9792116101196313,
+   "recall": 0.9387102838879489,
+   "tied_and_left_unmatched": 22
+  },
+  {
+   "cut_off": 0.92,
+   "matches_made": 5163,
+   "right": 5006,
+   "wrong": 157,
+   "precision": 0.9695913228742978,
+   "recall": 0.9411543523218651,
+   "tied_and_left_unmatched": 27
+  },
+  {
+   "cut_off": 0.9,
+   "matches_made": 5280,
+   "right": 5010,
+   "wrong": 270,
+   "precision": 0.9488636363636364,
+   "recall": 0.9419063733784546,
+   "tied_and_left_unmatched": 32
+  },
+  {
+   "cut_off": 0.88,
+   "matches_made": 5472,
+   "right": 5013,
+   "wrong": 459,
+   "precision": 0.9161184210526315,
+   "recall": 0.9424703891708968,
+   "tied_and_left_unmatched": 41
+  },
+  {
+   "cut_off": 0.85,
+   "matches_made": 5837,
+   "right": 5014,
+   "wrong": 823,
+   "precision": 0.8590029124550282,
+   "recall": 0.9426583944350442,
+   "tied_and_left_unmatched": 57
+  }
+ ],
+ "chosen_cut_off": 0.96,
+ "at_the_chosen_cut_off": {
+  "cut_off": 0.96,
+  "matches_made": 5033,
+  "right": 4954,
+  "wrong": 79,
+  "precision": 0.9843035962646532,
+  "recall": 0.9313780785862004,
+  "tied_and_left_unmatched": 21
+ },
+ "example_pairs": {
+  "found_only_by_fuzzy": [
+   "OSBORNE, LA DONNA / OSBORNE, LADONNA (0.99)",
+   "VAN RIESSEN, JAMES / VANRIESSEN, JAMES (0.99)",
+   "VALURE, ELIZABETH / VALURE, ELIZABETH ANN (0.98)",
+   "MANIAR, MIHER / MANIAR, MIHIR (0.96)",
+   "WALLACE, MELAINE / WALLACE, MELANIE (0.99)",
+   "ATTIA, NADAR / ATTIA, NADER (0.96)"
+  ],
+  "wrong": [
+   "WILKES, ANDREW / WILKS, ANDREW (0.98)",
+   "PATEL, EKTABEN / PATEL, EKTA (0.97)",
+   "SINGH, SUNDEEP / SINGH, SANDEEP (0.97)",
+   "HILL, LINDA / HILL, LINDSAY (0.98)",
+   "JACKSON, ALLISON / JACKSON, ALISON (0.98)",
+   "PATEL, PRITESH / PATEL, PRIYESH (0.97)"
+  ]
+ }
+}

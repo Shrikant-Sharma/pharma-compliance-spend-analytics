@@ -1,6 +1,12 @@
-# Pharma Compliance Spend Analytics
+# Payment Transaction Anomaly Detection
 
-> End-to-end compliance spend analytics on real CMS Open Payments data: anomaly detection, tiered risk classifier, and an interactive Tableau dashboard surfacing the relationships that compliance teams actually need to investigate.
+> Statistical screening of public CMS Open Payments data: within-specialty outlier rules, an Isolation Forest beside them, a Tableau dashboard, and, since version 2, a prescribing layer on public Medicare Part D data with name matching measured against a key, data-quality monitors and a Databricks job.
+
+[![tests](https://github.com/Shrikant-Sharma/pharma-compliance-spend-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/Shrikant-Sharma/pharma-compliance-spend-analytics/actions/workflows/tests.yml)
+
+An independent project on public data. The repository keeps its first name, pharma-compliance-spend-analytics.
+
+**Status, November 23, 2026.** The notebooks (version 1, May 2026) are unchanged. Version 2 adds the scripts in `pipeline/` and `databricks/`, 31 offline checks and a limits section. Every version 2 step was run on a laptop-sized machine on the real public files. The Databricks job has run on local Spark with parquet tables only: it has not run in a Databricks workspace or on Delta tables yet. Read [Limits](#limits) before any number here.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org)
 [![Pandas](https://img.shields.io/badge/Pandas-2.0%2B-150458.svg?logo=pandas&logoColor=white)](https://pandas.pydata.org)
@@ -18,11 +24,11 @@
 
 ## Why This Project
 
-The Sunshine Act requires pharmaceutical and medical-device manufacturers to publicly report every payment to U.S. physicians. The 2024 CMS Open Payments dataset contains **16.16 million records totaling $13.18 billion**. Far more than any compliance team can manually review.
+The Sunshine Act requires pharmaceutical and medical-device manufacturers to publicly report every payment to U.S. physicians. In the publication the notebooks used, the 2024 CMS Open Payments data held **16.16 million records totaling $13.18 billion** across its files. The general payments file alone held 15,498,687 rows in the June 2026 publication, which version 2 reads in full. Far more than any team can review by hand.
 
 This project answers a question compliance teams ask every quarter: *"Of all the physicians who received payments this year, which ones should we investigate first?"*
 
-The system combines two complementary statistical methods with a compliance-specific domain rule to produce a **tiered triage queue** that focuses human review on the highest-risk relationships first. This is the same triage logic used in production compliance monitoring at major pharma companies, applied here to publicly available federal data.
+The system combines two complementary statistical methods with a compliance-specific domain rule to produce a **tiered triage queue** that focuses human review on the highest-risk relationships first. The methods are standard screening statistics, applied here to publicly available federal data. A flag is a reason to look. It is not a finding about anyone.
 
 ---
 
@@ -98,9 +104,9 @@ The system combines two complementary statistical methods with a compliance-spec
 
 ---
 
-## ML Anomaly Detection Layer — Isolation Forest
+## ML Anomaly Detection Layer: Isolation Forest
 
-After shipping the rule-based detection system, I added an unsupervised ML layer to answer a question every compliance team eventually asks: *what does each method catch that the other misses?*
+After building the rule-based screen, I added an unsupervised ML layer to answer a question every compliance team eventually asks: *what does each method catch that the other misses?*
 
 ### Method
 
@@ -108,7 +114,7 @@ After shipping the rule-based detection system, I added an unsupervised ML layer
 - **Why this model:** unsupervised (CMS provides no labels), multivariate (catches feature *combinations* rules can't express), tree-based (no feature scaling required given the wildly different feature scales).
 - **Why `contamination=0.02`:** matched to the rule-based HIGH rate (1.67%) so the flag volumes are comparable. Identical contamination would over-anchor; 0.02 gives ML modest room to disagree while keeping the comparison interpretable.
 
-### Results — agreement between methods
+### Results: agreement between methods
 
 | | ML flagged | ML inlier | Total |
 |---|---|---|---|
@@ -123,7 +129,7 @@ After shipping the rule-based detection system, I added an unsupervised ML layer
 | % of ML flags also rule-HIGH | 27.7% |
 | Cohen's kappa (chance-corrected agreement) | 0.289 |
 
-### Finding — Three distinct compliance archetypes
+### Finding: three distinct archetypes
 
 The disagreement is the finding. Methods catch structurally different patterns:
 
@@ -133,21 +139,21 @@ The disagreement is the finding. Methods catch structurally different patterns:
 | **Captured generalist** | RULE_ONLY | 3,219 | $3,070 | $254 | 0.91 | General practice, cardiology, oncology, pediatrics |
 | **Industry consultant** | ML_ONLY | 4,179 | $13,111 | **$1,529** | 0.63 | Dermatology, oncology, rheumatology, advanced cardiology |
 
-**1. Captured specialists (BOTH).** Both methods agree on the unambiguous compliance leads — high-volume device-manufacturer relationships in orthopedic surgery and dental. Top 5 most-anomalous-by-ML in this group are dominated by Stryker, Zimmer Biomet, Skeletal Dynamics, and Align Technology. This is the consensus triage queue.
+**1. Captured specialists (BOTH).** Both methods agree on the unambiguous compliance leads, high-volume device-manufacturer relationships in orthopedic surgery and dental. Top 5 most-anomalous-by-ML in this group are dominated by Stryker, Zimmer Biomet, Skeletal Dynamics, and Align Technology. This is the consensus triage queue.
 
-**2. Captured generalists (RULE_ONLY).** Rules surface 3,219 physicians outside high-spend specialties who receive modest absolute totals (~$3K median) but heavily concentrated payments from a single manufacturer (≥91% top share). ML doesn't isolate them because in absolute multivariate space they look ordinary. **This is precisely why pure-ML is risky for compliance** — small-dollar captured-prescriber patterns are exactly the cases where the *pattern* matters more than the magnitude. Rules win this category.
+**2. Captured generalists (RULE_ONLY).** Rules surface 3,219 physicians outside high-spend specialties who receive modest absolute totals (~$3K median) but heavily concentrated payments from a single manufacturer (≥91% top share). ML doesn't isolate them because in absolute multivariate space they look ordinary. **This is precisely why pure-ML is risky for compliance**, small-dollar captured-prescriber patterns are exactly the cases where the *pattern* matters more than the magnitude. Rules win this category.
 
-**3. Industry consultants (ML_ONLY).** ML surfaces 4,179 physicians who earn high totals across *many* manufacturers — diversified industry influence rather than single-firm capture. Median average payment is $1,529, the highest of any group, and ~63% top-company-share means most payments come from secondary sources. Rules cannot catch them because the concentration signal explicitly excludes diversified physicians. ML catches them via the combination: high magnitude + high per-payment + multi-state + diversified manufacturers is an isolated combination in feature space. This is the multivariate signal pure-rules cannot express.
+**3. Industry consultants (ML_ONLY).** ML surfaces 4,179 physicians who earn high totals across *many* manufacturers, diversified industry influence rather than single-firm capture. Median average payment is $1,529, the highest of any group, and ~63% top-company-share means most payments come from secondary sources. Rules cannot catch them because the concentration signal explicitly excludes diversified physicians. ML catches them via the combination: high magnitude + high per-payment + multi-state + diversified manufacturers is an isolated combination in feature space. This is the multivariate signal pure-rules cannot express.
 
 ### What the visualization shows
 
 ![Three compliance archetypes](output/figures/rules_vs_ml_archetypes.png)
 
-X-axis is concentration (0 = diversified, 1 = single manufacturer). Y-axis is total payment value, log scale. BOTH (red) and RULE_ONLY (blue) cluster on the right — concentrated relationships. **ML_ONLY (orange) sits on the upper LEFT** — physicians with large totals and diversified manufacturer mix. That left-side cluster is the regime no rule-based system can reach.
+X-axis is concentration (0 = diversified, 1 = single manufacturer). Y-axis is total payment value, log scale. BOTH (red) and RULE_ONLY (blue) cluster on the right, concentrated relationships. **ML_ONLY (orange) sits on the upper LEFT**, physicians with large totals and diversified manufacturer mix. That left-side cluster is the regime no rule-based system can reach.
 
-### Production recommendation
+### If both were used
 
-A real compliance system should run both detectors and triage each archetype separately:
+A review process could run both detectors and triage each archetype separately:
 
 - **BOTH** → highest priority, both signals fire.
 - **RULE_ONLY** → review for captured-prescriber patterns in low-spend specialties.
@@ -155,7 +161,7 @@ A real compliance system should run both detectors and triage each archetype sep
 
 Either method alone misses ~67–72% of what the other catches. The pair is strictly stronger.
 
-### Top HIGH-risk HCPs — the headline finding
+### Top HIGH-tier physicians by the screen
 
 The top 10 HIGH-risk physicians by total payment value are **all orthopedic-related specialists**, with **9 of 10 receiving over 99% of their payments from a single device manufacturer**:
 
@@ -176,6 +182,132 @@ The top 10 HIGH-risk physicians by total payment value are **all orthopedic-rela
 
 ---
 
+## Limits
+
+- **A flag is not a finding.** The tiers, the "archetypes" and the top-ten table are statistical screens on public data. Payments such as royalties to surgeons for devices they helped design are lawful and expected, and they are large and come from one company by nature. Nothing here shows wrongdoing by any person or company, and no outcome data exists to check a flag against, so results are flag rates, not precision.
+- **The notebooks work on a 10% sample of payment rows.** Sampling rows and then adding them up by physician understates each physician's total and count, and misses physicians whose few payments were not drawn. The 288,942 physicians are those who appear in the sample. Version 2's step 10 reads every row of the file, but only for the products of one drug class.
+- **Physicians only.** The notebooks drop teaching hospitals and non-physician practitioners.
+- **One program year,** and CMS republishes each year's file as records are corrected, so counts differ a little between publications.
+- **The prescribing data is Medicare Part D only.** No commercial plans, Medicaid or cash. A prescriber and drug with 10 or fewer claims is left out of the file, and patient counts of 1 to 10 are hidden. Rows are yearly totals for a prescriber and drug: there is no patient-level data, so nothing about switching or persistence. It may not show a prescriber's whole practice. Drug cost is before manufacturer rebates. There is no account hierarchy and no sales call data. It is not IQVIA, Komodo or Veeva data.
+- **Payments beside prescribing is a description, not a cause.** See the note under that table.
+- **The Databricks job has not run in Databricks.** It was run on local Spark with parquet tables. Delta tables, the volume and the job definition are untested until its first run in a workspace.
+
+---
+
+## Version 2: the prescribing layer
+
+Public Medicare Part D prescribing data for one drug class, beside this project's payments data. The class, the brand and the target rule are settings in `settings.json`, and they are open decisions ([DECISIONS.md](DECISIONS.md)). The build uses the direct oral anticoagulants (apixaban, rivaroxaban, dabigatran, edoxaban) with Xarelto as the brand: 412,675 prescriber-and-drug rows for 276,655 prescribers in 2024, and 390,726 rows in 2023.
+
+One rule of the file shapes everything: a prescriber and drug with 10 or fewer claims is left out. A prescriber with no row for the brand wrote between 0 and 10 claims for it, not zero.
+
+### The join
+
+68,910 of this project's 288,942 physicians (23.8%) prescribed the class in 2024 at a level the file shows. From the other side, 24.9% of the class's prescribers are in the project, and they hold 39.3% of the class's claims. 89,531 of the class's prescribers are nurse practitioners or physician assistants, who are not in the project's physician file.
+
+### Segments and a target list
+
+| Volume tier | Prescribers | Fewest class claims | Share of class claims | Brand share |
+|---|---|---|---|---|
+| High (top 10%) | 27,574 | 246 | 50.0% | 20.7% |
+| Middle (next 40%) | 110,598 | 46 | 39.2% | 21.3% |
+| Low (bottom 50%) | 138,483 | 11 | 10.8% | 12.1% |
+
+A tenth of prescribers write half of the class. The low tier's brand share reads low partly because of the publication floor: a small prescriber's brand row is the first to fall under 11 claims.
+
+The target rule in the build: class claims at or above the 75th percentile (108 claims) and a brand share of at most 25%. 47,214 prescribers meet it, 17.1% of all. They hold 51.5% of the class's claims and give the brand 15.0% of them. 4,313 of them have no brand row at all, which at this volume means a share of at most 8.5%, so they still meet the rule. The list is `results/target_list.csv`: NPI, specialty, state and the counts, with no names.
+
+### The brand's share of the class
+
+20.0% overall. Among specialties with at least 100,000 class claims it runs from 10.5% for hospitalists to 45.7% for vascular surgery, with cardiology at 22.1%, family practice at 19.9% and internal medicine at 18.7%. By state it runs from 14.0% in Vermont to 27.2% in New Mexico, and 36.7% in Puerto Rico. The full tables are in [results/prescribing_layer.md](results/prescribing_layer.md).
+
+### A year-over-year change, in a fixed order
+
+The brand's claims went from 5,892,811 in 2023 to 5,888,827 in 2024: down 3,984, which looks like nothing happened. The class grew from 26.6 million claims to 29.4 million. Taken in order, the data first, then the mix, then the rate:
+
+| In this order | Claims |
+|---|---|
+| The data: rows, prescribers and duplicate keys checked first | 0 duplicate rows |
+| Prescribers who left the file (38,822) | -167,366 |
+| Prescribers new to the file (55,319) | +177,773 |
+| Mix: the same 221,336 prescribers wrote more of the class, at last year's share | +404,498 |
+| Rate: the brand's share changed for each of them | -418,889 |
+| Total | -3,984 |
+
+A flat total hid two moves of about 400,000 claims in opposite directions: the class grew, and the brand's share of it fell from 22.2% to 20.0%. The parts add up exactly. One caution on the rate line: a prescriber whose brand row fell under 11 claims shows as a share of zero, so part of the "rate" is the publication floor.
+
+### Payments beside prescribing
+
+Step 10 reads all 15,498,687 rows of the 2024 general payments file as a stream and keeps the 208,343 that name a product of the class. 77,621 name the brand: $5.2 million in all, with a median of $19.29. Meals are 75,663 of those records and $2.1 million. Speaker and faculty fees are 894 records and $2.6 million. 35,514 recipients have an NPI, and 59.0% of them are among the class's prescribers. The product is matched by name: "XARELTO" in any of a record's five product fields, against the brand name "Xarelto" in the prescribing file.
+
+| Payments naming the brand, 2024 | Prescribers | Median class claims | Brand share |
+|---|---|---|---|
+| None | 255,689 | 43 | 18.9% |
+| Up to $100 | 17,398 | 115 | 24.0% |
+| $100 to $1,000 | 3,344 | 130 | 27.7% |
+| Over $1,000 | 224 | 468 | 51.7% |
+
+The same pattern holds inside one group, high-volume cardiology: 20.5%, 24.0%, 28.6% and 51.7%.
+
+These rows sit side by side. They do not show that a payment changes prescribing. A company pays the prescribers it already works with, its speakers are chosen among those who use the product, larger prescribers are visited more, and both files cover a single year.
+
+## Version 2: matching people by name, measured against the key
+
+Both public files carry the NPI, so this project joins on it. Many real sources share no key, and people are matched by name. Step 13 pretends the NPI is not there, matches 8,000 payment recipients to the 276,655 prescribers by name and state, and scores the result with the NPI. 5,319 of the 8,000 really are in the prescriber file.
+
+| Rule | Matches made | Wrong | Precision | Recall |
+|---|---|---|---|---|
+| Exact cleaned name and state, one candidate only | 4,884 | 43 | 99.1% | 91.0% |
+| Similarity at least 0.96 | 5,033 | 79 | 98.4% | 93.1% |
+| Similarity at least 0.92 (the build's setting) | 5,163 | 157 | 97.0% | 94.1% |
+| Similarity at least 0.88 | 5,472 | 459 | 91.6% | 94.2% |
+| Similarity at least 0.85 | 5,837 | 823 | 85.9% | 94.3% |
+
+Similarity is Jaro-Winkler on the cleaned last name (60%) and first name (40%), among candidates in the same state with the same first letter of the last name. Exact matching already finds 91%. Fuzzy matching adds about 3 points of recall, by catching a missing middle name or a space ("VAN RIESSEN" and "VANRIESSEN"), and below 0.92 it adds almost nothing but wrong matches: different people such as "WILKES, ANDREW" and "WILKS, ANDREW". Even exact matching is wrong 43 times, because two people in one state can share a name. The cut-off is an open decision.
+
+## Version 2: data-quality monitors
+
+Fifteen monitors watch the two files and the joins between them. Each has a limit, an owner and a consequence in `monitors.json`: "stop" holds the tables back, "warn" lets them through with a notice. On the build's data all fifteen pass ([results/monitors.md](results/monitors.md)).
+
+| Kind | Monitors |
+|---|---|
+| Volume | Rows read from the payments file. Change in prescribing rows, class claims and brand claims from last year |
+| Keys | Duplicate prescriber-and-drug rows. NPIs that are not ten digits. Payment rows with no NPI |
+| The file's own rules | Rows under the publication floor. Share of hidden patient counts. Brand names the settings do not list |
+| Joins | Share of paid recipients, and of this project's physicians, found among the prescribers |
+| The same person in both files | Last name, state and specialty group agree (97.7%, 98.6% and 96.8% in the build) |
+
+The limits are placeholders set around the first measured values, so a first run cannot fail them. What the tests prove instead is that each monitor fails when its defect is planted: a halved file, a duplicated row, a short NPI, a row of 7 claims, a swapped specialty. The limits and the owners are open decisions.
+
+## Version 2: the pipeline as a Databricks job
+
+`databricks/prescribing_job.py` is one file with four tasks, and `databricks/job.json` defines the job that runs them in order from this repository:
+
+| Task | What it writes |
+|---|---|
+| bronze | The three extracts as they are, with the load time |
+| monitors | Nothing. It checks the bronze tables, and a failed "stop" monitor ends the job here |
+| silver | One row for each prescriber and year. Brand payments for each recipient. The five payment features of notebook 03 for each recipient, in Spark SQL |
+| gold | Volume tiers, the brand's share by specialty and by state, the target list, and the year-over-year change in its parts |
+
+In Databricks the tables are Delta tables in a schema. On a laptop the same code runs with `--format parquet`, which is how it has been run: the job's change table matches the pandas step to the claim, and its target list has the same 47,214 prescribers. The rule tiers and the Isolation Forest stay in the notebooks and are not part of the job.
+
+## Version 2: how to run it
+
+```bash
+pip install -r requirements-pipeline.txt
+python -m pytest -q                                   # 31 passed, on a small sample in tests/sample
+python pipeline/10_fetch_class_payments.py            # reads the full payments file as a stream, about 3 to 20 minutes
+python pipeline/11_fetch_prescribing.py               # about 3 minutes
+python pipeline/12_prescribing_layer.py
+python pipeline/13_name_matching.py                   # about a minute
+python pipeline/14_monitors.py
+python databricks/prescribing_job.py --task all --source data/prescribing --target data/prescribing/tables --format parquet    # needs Java
+```
+
+The downloads go to `data/prescribing/`, which is not committed. CMS republishes both files, so a later download gives slightly different numbers.
+
+---
+
 ## Tech Stack
 
 - **Python 3.10+** : `pandas`, `numpy`, `scipy`, `matplotlib`, `seaborn`
@@ -189,16 +321,18 @@ The top 10 HIGH-risk physicians by total payment value are **all orthopedic-rela
 
 ```
 pharma-compliance-spend-analytics/
-├── notebooks/
-│   └── 01_data_features.ipynb     # End-to-end pipeline
-├── output/
-│   ├── hcp_features.csv           # HCP-level features (no flags)
-│   ├── hcp_features_with_flags.csv # HCP features + risk tiers (Tableau input)
-│   └── feature_distributions.png  # Distribution visualizations
-├── data/                          # gitignored, see "How to Run"
-├── requirements.txt
-├── .gitignore
-└── README.md
+├── notebooks/                      Version 1: 01 features and rules, 02 Isolation Forest, 03 PySpark
+├── sql/snowflake_queries.sql       Version 1: the findings in Snowflake SQL
+├── output/                         Version 1: feature tables and figures
+├── pipeline/                       Version 2: steps 10 to 14, names.py, monitors.py, common.py
+├── databricks/                     Version 2: prescribing_job.py and job.json
+├── tests/                          Version 2: 31 offline checks and a small sample of the public files
+├── results/                        Version 2: what each step measured
+├── settings.json                   The drug class, the brand, the target rule, the name-match cut-off
+├── monitors.json                   Each monitor's limit, owner and consequence
+├── DECISIONS.md                    The open decisions and the ones built in
+├── requirements.txt                The notebooks' environment
+└── requirements-pipeline.txt       Version 2's steps and tests, pinned
 ```
 
 ---
@@ -242,7 +376,7 @@ The published version is on [Tableau Public](https://public.tableau.com/shared/G
 
 ## Snowflake Implementation
 
-After shipping the rule-based and ML detection systems in Pandas, I ported the 989K-row CMS sample to Snowflake to demonstrate the production analytics path. Five SQL queries — captured in [`sql/snowflake_queries.sql`](sql/snowflake_queries.sql) — reproduce the key findings from the Pandas EDA in a fully scalable cloud data warehouse.
+After shipping the rule-based and ML detection systems in Pandas, I ported the 989K-row CMS sample to Snowflake to demonstrate the production analytics path. Five SQL queries, captured in [`sql/snowflake_queries.sql`](sql/snowflake_queries.sql), reproduce the key findings from the Pandas EDA in a fully scalable cloud data warehouse.
 
 ### Setup
 
@@ -257,7 +391,7 @@ CREATE SCHEMA   PHARMA_COMPLIANCE.CMS;
 
 Compute: default `COMPUTE_WH` (X-SMALL, auto-suspends after 10 min). The full query suite runs in under 2 seconds on the 989K-row table.
 
-### Headline finding — orthopedic surgery's manufacturer capture
+### Orthopedic surgery: payments concentrate in a few manufacturers
 
 Top manufacturers by total payments within Orthopaedic Surgery, with each one's share of the specialty's total spend:
 
@@ -273,7 +407,7 @@ Top manufacturers by total payments within Orthopaedic Surgery, with each one's 
 
 **Top 4 manufacturers capture 59.7% of all orthopedic surgery payments. Top 5 capture 67.7%.** No other specialty in the dataset shows structural concentration at this magnitude.
 
-Notable outlier — **DePuy Synthes pays only 117 physicians but moves $3.95M** ($33,770 per physician, the highest concentration-per-physician of any major orthopedic manufacturer). Arthrex spreads $10.5M across 1,629 physicians ($6,464 per physician). Same specialty, fundamentally different go-to-market patterns.
+Notable outlier, **DePuy Synthes pays only 117 physicians but moves $3.95M** ($33,770 per physician, the highest concentration-per-physician of any major orthopedic manufacturer). Arthrex spreads $10.5M across 1,629 physicians ($6,464 per physician). Same specialty, fundamentally different go-to-market patterns.
 
 ![Snowflake query: orthopaedic capture](output/figures/snowflake_orthopaedic_capture.png)
 
@@ -295,11 +429,11 @@ Notable outlier — **DePuy Synthes pays only 117 physicians but moves $3.95M** 
 | P99 | $3,955.00 |
 | Max single payment | $3,199,444.94 |
 
-Mean is roughly 10× median — extreme right skew. This data shape justifies the rule-based system's use of IQR (Q3 + 1.5·IQR) alongside z-score: the long tail inflates standard deviation enough to hide moderate outliers from z-score detection. SQL percentiles confirm what Pandas distribution analysis showed.
+Mean is roughly 10× median, extreme right skew. This data shape justifies the rule-based system's use of IQR (Q3 + 1.5·IQR) alongside z-score: the long tail inflates standard deviation enough to hide moderate outliers from z-score detection. SQL percentiles confirm what Pandas distribution analysis showed.
 
 ### Why Snowflake?
 
-Pandas handles the 989K-row sample comfortably in memory. The full 16M-row dataset doesn't — and a production compliance system would run on the full data across multiple program years, joined to investigation outcomes, refreshed weekly. Snowflake is the canonical platform for that workload in regulated industries: decoupled compute and storage, standard SQL (queries portable to Postgres / BigQuery / Databricks SQL with minor changes), and auto-suspending warehouses that bill only for active compute. The implementation here proves the migration path: same logic, scaled platform.
+Pandas handles the 989K-row sample comfortably in memory. The full 16M-row dataset doesn't, and a production compliance system would run on the full data across multiple program years, joined to investigation outcomes, refreshed weekly. Snowflake is the canonical platform for that workload in regulated industries: decoupled compute and storage, standard SQL (queries portable to Postgres / BigQuery / Databricks SQL with minor changes), and auto-suspending warehouses that bill only for active compute. The implementation here proves the migration path: same logic, scaled platform.
 
 ![Snowflake Database Explorer](output/figures/snowflake_database_explorer.png)
 
@@ -312,18 +446,18 @@ Third execution backend for the same HCP feature-engineering pipeline. Together 
 | Platform | Best for | This project's role |
 |---|---|---|
 | **Pandas** | In-memory datasets, fast iteration | Built the rule-based and ML detection layers |
-| **Snowflake** | Cloud SQL, multi-user analytics | Production analytics path; recruiters can verify with SQL |
+| **Snowflake** | Cloud SQL, multi-user analytics | The same findings in SQL, on a cloud warehouse |
 | **PySpark** | Distributed ETL, multi-TB pipelines | Demonstrates the migration path beyond single-machine limits |
 
 Notebook: [`notebooks/03_pyspark_pipeline.ipynb`](notebooks/03_pyspark_pipeline.ipynb)
 
 ### What the notebook demonstrates
 
-**1. DataFrame API and Spark SQL parity.** The 5 HCP-level features are computed two ways — once with `groupBy().agg()` + `F.max_by()` for top-company-per-NPI, once with a single Spark SQL query using `ROW_NUMBER() OVER (PARTITION BY ...)` window functions. Both produce 288,942 rows with identical values. Same query plan under the hood; the choice between APIs is team preference, not capability.
+**1. DataFrame API and Spark SQL parity.** The 5 HCP-level features are computed two ways, once with `groupBy().agg()` + `F.max_by()` for top-company-per-NPI, once with a single Spark SQL query using `ROW_NUMBER() OVER (PARTITION BY ...)` window functions. Both produce 288,942 rows with identical values. Same query plan under the hood; the choice between APIs is team preference, not capability.
 
-**2. Lazy evaluation visualized.** `.explain(mode="formatted")` prints the full physical query plan before execution — HashAggregate stages, hashpartitioning shuffles, BroadcastHashJoins, and AQE optimizations the engine selected at runtime. Spark optimizes the entire pipeline before running anything, which Pandas can't do because it executes line-by-line.
+**2. Lazy evaluation visualized.** `.explain(mode="formatted")` prints the full physical query plan before execution, HashAggregate stages, hashpartitioning shuffles, BroadcastHashJoins, and AQE optimizations the engine selected at runtime. Spark optimizes the entire pipeline before running anything, which Pandas can't do because it executes line-by-line.
 
-**3. Caching speedup.** Materializing the HCP DataFrame and re-counting yields a ~7× speedup on the cached version (1.6s → 0.225s) for this dataset. On multi-GB tables the speedup is typically 50–500× — the reason production Spark pipelines cache reusable intermediates aggressively.
+**3. Caching speedup.** Materializing the HCP DataFrame and re-counting yields a ~7× speedup on the cached version (1.6s → 0.225s) for this dataset. On multi-GB tables the speedup is typically 50–500×, the reason production Spark pipelines cache reusable intermediates aggressively.
 
 **4. Cross-platform equivalence verified.** The PySpark output is row-level joined to the Pandas pipeline's output and compared HCP-by-HCP across all five features:
 
@@ -335,11 +469,11 @@ Notebook: [`notebooks/03_pyspark_pipeline.ipynb`](notebooks/03_pyspark_pipeline.
 | `top_company_share` | 100.00% at 1e-4 tolerance |
 | `total_payment_value` | 86.25% exact / 100% within floating-point precision |
 
-The 13.75% of HCPs that don't match exactly on `total_payment_value` differ by sub-penny amounts — IEEE 754 floating-point addition isn't strictly associative, and PySpark sums the per-HCP payments in a different partition order than Pandas. Rounding to cents (the natural representation for dollar values) collapses all 288,942 rows to exact match. **The top 5 highest-paid HCPs are bit-for-bit identical** between platforms, confirming practical equivalence.
+The 13.75% of HCPs that don't match exactly on `total_payment_value` differ by sub-penny amounts, IEEE 754 floating-point addition isn't strictly associative, and PySpark sums the per-HCP payments in a different partition order than Pandas. Rounding to cents (the natural representation for dollar values) collapses all 288,942 rows to exact match. **The top 5 highest-paid HCPs are bit-for-bit identical** between platforms, confirming practical equivalence.
 
 ### Why a third implementation matters
 
-The interview question this answers: *"What do you do when Pandas isn't enough?"* This notebook is the demonstrated answer — same logic, distributed execution, with the migration receipts. Each engineering decision (lazy plan inspection, partition sizing, caching, DataFrame-vs-SQL API choice) is exercised on real data with measurable outcomes.
+The question this answers: *"What do you do when Pandas isn't enough?"* This notebook is the demonstrated answer, same logic, distributed execution, with the migration receipts. Each engineering decision (lazy plan inspection, partition sizing, caching, DataFrame-vs-SQL API choice) is exercised on real data with measurable outcomes.
 
 ---
 
@@ -354,7 +488,7 @@ The interview question this answers: *"What do you do when Pandas isn't enough?"
 
 ## Author
 
-**Shrikant Sharma** — Data Scientist with ~8 years across pharma and financial services. Building production ML and grounded RAG systems for regulated industries.
+**Shrikant Sharma**. Data Scientist with about 8 years across pharma and financial services.
 
 - 🔗 [LinkedIn](https://www.linkedin.com/in/shrikant-sharma)
 - 🔗 [Tableau Public](https://public.tableau.com/app/profile/shrikant.sharma)

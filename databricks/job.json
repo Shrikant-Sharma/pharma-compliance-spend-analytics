@@ -1,0 +1,16 @@
+{
+ "name": "prescribing-layer",
+ "description": "Bronze, monitors, silver, gold for the prescribing layer. Each task runs databricks/prescribing_job.py from this repository with a different --task. The monitors task sits before silver: when a 'stop' monitor fails, nothing downstream runs.",
+ "tasks": [
+  {"task_key": "bronze", "spark_python_task": {"python_file": "databricks/prescribing_job.py", "source": "GIT",
+    "parameters": ["--task", "bronze", "--source", "/Volumes/workspace/prescribing/extracts", "--schema", "workspace.prescribing"]}},
+  {"task_key": "monitors", "depends_on": [{"task_key": "bronze"}], "spark_python_task": {"python_file": "databricks/prescribing_job.py", "source": "GIT",
+    "parameters": ["--task", "monitors", "--source", "/Volumes/workspace/prescribing/extracts", "--schema", "workspace.prescribing"]}},
+  {"task_key": "silver", "depends_on": [{"task_key": "monitors"}], "spark_python_task": {"python_file": "databricks/prescribing_job.py", "source": "GIT",
+    "parameters": ["--task", "silver", "--source", "/Volumes/workspace/prescribing/extracts", "--schema", "workspace.prescribing"]}},
+  {"task_key": "gold", "depends_on": [{"task_key": "silver"}], "spark_python_task": {"python_file": "databricks/prescribing_job.py", "source": "GIT",
+    "parameters": ["--task", "gold", "--source", "/Volumes/workspace/prescribing/extracts", "--schema", "workspace.prescribing"]}}
+ ],
+ "git_source": {"git_url": "https://github.com/Shrikant-Sharma/pharma-compliance-spend-analytics", "git_provider": "gitHub", "git_branch": "main"},
+ "max_concurrent_runs": 1
+}

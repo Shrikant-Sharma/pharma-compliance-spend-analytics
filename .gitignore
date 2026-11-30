@@ -7,3 +7,7 @@ __pycache__/
 *.twb
 *.twbx
 output/payments_sampled.csv
+# Downloaded extracts and local tables of the prescribing steps: rebuilt by pipeline/10 and 11
+data/prescribing/
+.pytest_cache/
+spark-warehouse/

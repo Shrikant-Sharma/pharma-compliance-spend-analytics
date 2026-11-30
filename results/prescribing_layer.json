@@ -1,0 +1,563 @@
+{
+ "class": "direct oral anticoagulants",
+ "brand": "Xarelto",
+ "join": {
+  "project_physicians": 288942,
+  "found_among_class_prescribers": 68910,
+  "share_found": 0.23849076977386466,
+  "class_prescribers": 276655,
+  "of_them_in_the_project": 68910,
+  "share_of_class_prescribers_in_the_project": 0.24908279264788274,
+  "class_prescribers_who_are_nurse_practitioners_or_physician_assistants": 89531,
+  "share_of_class_claims_held_by_matched_prescribers": 0.39274196452412224,
+  "share_found_by_risk_tier": {
+   "HIGH": 0.21103963477899979,
+   "LOW": 0.37392411733708064,
+   "MEDIUM": 0.20518293984545105,
+   "NONE": 0.2293635049258599
+  }
+ },
+ "segments": {
+  "tiers": [
+   {
+    "tier": "High (top 10%)",
+    "prescribers": 27574,
+    "class_claims": 14706869,
+    "brand_claims": 3047402.0,
+    "least": 246,
+    "share_of_class_claims": 0.499616086782528,
+    "brand_share": 0.20720943390466046
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "prescribers": 138483,
+    "class_claims": 3176630,
+    "brand_claims": 384058.0,
+    "least": 11,
+    "share_of_class_claims": 0.1079152503334314,
+    "brand_share": 0.12090108070502388
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "prescribers": 110598,
+    "class_claims": 11552841,
+    "brand_claims": 2457367.0,
+    "least": 46,
+    "share_of_class_claims": 0.3924686628840406,
+    "brand_share": 0.2127067272889846
+   }
+  ],
+  "tier_by_group": [
+   {
+    "tier": "High (top 10%)",
+    "group": "All other",
+    "prescribers": 1196,
+    "class_claims": 836622,
+    "brand_claims": 142395.0,
+    "brand_share": 0.1702023135896498
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Cardiology",
+    "prescribers": 12391,
+    "class_claims": 6916002,
+    "brand_claims": 1557466.0,
+    "brand_share": 0.22519744788969118
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Family practice",
+    "prescribers": 3612,
+    "class_claims": 1880194,
+    "brand_claims": 357373.0,
+    "brand_share": 0.19007240742178733
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Hematology and oncology",
+    "prescribers": 302,
+    "class_claims": 98046,
+    "brand_claims": 29222.0,
+    "brand_share": 0.29804377537074433
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Internal medicine",
+    "prescribers": 5839,
+    "class_claims": 3093622,
+    "brand_claims": 579704.0,
+    "brand_share": 0.18738682360029765
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Nurse practitioner",
+    "prescribers": 3224,
+    "class_claims": 1416688,
+    "brand_claims": 286320.0,
+    "brand_share": 0.20210519182769954
+   },
+   {
+    "tier": "High (top 10%)",
+    "group": "Physician assistant",
+    "prescribers": 1010,
+    "class_claims": 465695,
+    "brand_claims": 94922.0,
+    "brand_share": 0.20382868615724883
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "All other",
+    "prescribers": 21600,
+    "class_claims": 434093,
+    "brand_claims": 55113.0,
+    "brand_share": 0.12696127327554232
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Cardiology",
+    "prescribers": 3132,
+    "class_claims": 80366,
+    "brand_claims": 6531.0,
+    "brand_share": 0.08126570937958838
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Family practice",
+    "prescribers": 29083,
+    "class_claims": 706225,
+    "brand_claims": 91508.0,
+    "brand_share": 0.12957343622783107
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Hematology and oncology",
+    "prescribers": 3969,
+    "class_claims": 97793,
+    "brand_claims": 16736.0,
+    "brand_share": 0.17113699344533861
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Internal medicine",
+    "prescribers": 27306,
+    "class_claims": 622733,
+    "brand_claims": 58649.0,
+    "brand_share": 0.09418000973129736
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Nurse practitioner",
+    "prescribers": 39287,
+    "class_claims": 915118,
+    "brand_claims": 111000.0,
+    "brand_share": 0.12129583288712494
+   },
+   {
+    "tier": "Low (bottom 50%)",
+    "group": "Physician assistant",
+    "prescribers": 14106,
+    "class_claims": 320302,
+    "brand_claims": 44521.0,
+    "brand_share": 0.1389969466316164
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "All other",
+    "prescribers": 6553,
+    "class_claims": 630035,
+    "brand_claims": 150994.0,
+    "brand_share": 0.2396597014451578
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Cardiology",
+    "prescribers": 9352,
+    "class_claims": 1266813,
+    "brand_claims": 249225.0,
+    "brand_share": 0.1967338510103701
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Family practice",
+    "prescribers": 31286,
+    "class_claims": 3183881,
+    "brand_claims": 699249.0,
+    "brand_share": 0.2196215876158688
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Hematology and oncology",
+    "prescribers": 4634,
+    "class_claims": 484360,
+    "brand_claims": 134708.0,
+    "brand_share": 0.27811545131720206
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Internal medicine",
+    "prescribers": 26869,
+    "class_claims": 2946468,
+    "brand_claims": 604471.0,
+    "brand_share": 0.20515104864536116
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Nurse practitioner",
+    "prescribers": 24106,
+    "class_claims": 2305829,
+    "brand_claims": 457656.0,
+    "brand_share": 0.19847785763818565
+   },
+   {
+    "tier": "Middle (next 40%)",
+    "group": "Physician assistant",
+    "prescribers": 7798,
+    "class_claims": 735455,
+    "brand_claims": 161064.0,
+    "brand_share": 0.21899912299188937
+   }
+  ]
+ },
+ "targets": {
+  "rule": {
+   "class_volume_at_least_percentile": 75,
+   "brand_share_at_most": 0.2
+  },
+  "class_claims_floor": 108.0,
+  "prescribers": 36105,
+  "share_of_all_prescribers": 0.1305055032441127,
+  "class_claims_they_hold": 11637365.0,
+  "share_of_class_claims": 0.39534007964305345,
+  "their_brand_share": 0.12799177477031956,
+  "with_no_brand_row": 4313,
+  "largest_possible_share_for_a_target_with_no_brand_row": 0.0847457627118644,
+  "by_group": {
+   "Cardiology": 9453,
+   "Internal medicine": 9355,
+   "Family practice": 7261,
+   "Nurse practitioner": 5972,
+   "All other": 1724,
+   "Physician assistant": 1707,
+   "Hematology and oncology": 633
+  },
+  "also_in_the_project": 13069
+ },
+ "share": {
+  "overall": 0.20005296174728243,
+  "by_specialty": [
+   {
+    "specialty": "Internal Medicine",
+    "prescribers": 60014,
+    "class_claims": 6662823,
+    "brand_claims": 1242824.0,
+    "brand_share": 0.18653114453137956
+   },
+   {
+    "specialty": "Cardiology",
+    "prescribers": 17488,
+    "class_claims": 5938153,
+    "brand_claims": 1310880.0,
+    "brand_share": 0.220755511014957
+   },
+   {
+    "specialty": "Family Practice",
+    "prescribers": 63981,
+    "class_claims": 5770300,
+    "brand_claims": 1148130.0,
+    "brand_share": 0.1989723237959898
+   },
+   {
+    "specialty": "Nurse Practitioner",
+    "prescribers": 66617,
+    "class_claims": 4637635,
+    "brand_claims": 854976.0,
+    "brand_share": 0.18435603491866004
+   },
+   {
+    "specialty": "Physician Assistant",
+    "prescribers": 22914,
+    "class_claims": 1521452,
+    "brand_claims": 300507.0,
+    "brand_share": 0.19751329650886126
+   },
+   {
+    "specialty": "Interventional Cardiology",
+    "prescribers": 4240,
+    "class_claims": 1259940,
+    "brand_claims": 283468.0,
+    "brand_share": 0.2249853167611156
+   },
+   {
+    "specialty": "Clinical Cardiac Electrophysiology",
+    "prescribers": 2471,
+    "class_claims": 964352,
+    "brand_claims": 201184.0,
+    "brand_share": 0.20862091850278736
+   },
+   {
+    "specialty": "Hematology-Oncology",
+    "prescribers": 6434,
+    "class_claims": 518736,
+    "brand_claims": 137628.0,
+    "brand_share": 0.26531414823725363
+   },
+   {
+    "specialty": "General Practice",
+    "prescribers": 3398,
+    "class_claims": 305275,
+    "brand_claims": 72023.0,
+    "brand_share": 0.23592826140365245
+   },
+   {
+    "specialty": "Geriatric Medicine",
+    "prescribers": 1409,
+    "class_claims": 299502,
+    "brand_claims": 47997.0,
+    "brand_share": 0.1602560250015025
+   },
+   {
+    "specialty": "Hospitalist",
+    "prescribers": 6286,
+    "class_claims": 267648,
+    "brand_claims": 28092.0,
+    "brand_share": 0.10495875179340029
+   },
+   {
+    "specialty": "Pharmacist",
+    "prescribers": 365,
+    "class_claims": 200794,
+    "brand_claims": 26610.0,
+    "brand_share": 0.13252388019562336
+   },
+   {
+    "specialty": "Medical Oncology",
+    "prescribers": 2014,
+    "class_claims": 129015,
+    "brand_claims": 34376.0,
+    "brand_share": 0.26644963763903423
+   },
+   {
+    "specialty": "Emergency Medicine",
+    "prescribers": 1168,
+    "class_claims": 108160,
+    "brand_claims": 17139.0,
+    "brand_share": 0.15845968934911242
+   },
+   {
+    "specialty": "Vascular Surgery",
+    "prescribers": 1897,
+    "class_claims": 101118,
+    "brand_claims": 46252.0,
+    "brand_share": 0.4574061986985502
+   },
+   {
+    "specialty": "Advanced Heart Failure and Transplant Cardiology",
+    "prescribers": 676,
+    "class_claims": 100736,
+    "brand_claims": 17690.0,
+    "brand_share": 0.17560752858958067
+   }
+  ],
+  "by_state_highest": [
+   {
+    "state": "PR",
+    "prescribers": 2584,
+    "class_claims": 252804,
+    "brand_claims": 92673.0,
+    "brand_share": 0.3665804338538947
+   },
+   {
+    "state": "NM",
+    "prescribers": 1511,
+    "class_claims": 117086,
+    "brand_claims": 31832.0,
+    "brand_share": 0.2718685410723741
+   },
+   {
+    "state": "NE",
+    "prescribers": 1902,
+    "class_claims": 213787,
+    "brand_claims": 57886.0,
+    "brand_share": 0.2707648266732776
+   },
+   {
+    "state": "DE",
+    "prescribers": 817,
+    "class_claims": 95822,
+    "brand_claims": 25786.0,
+    "brand_share": 0.269103128717831
+   },
+   {
+    "state": "MN",
+    "prescribers": 5622,
+    "class_claims": 462913,
+    "brand_claims": 114416.0,
+    "brand_share": 0.24716523407206106
+   }
+  ],
+  "by_state_lowest": [
+   {
+    "state": "MA",
+    "prescribers": 7746,
+    "class_claims": 793917,
+    "brand_claims": 126536.0,
+    "brand_share": 0.15938190012306072
+   },
+   {
+    "state": "ME",
+    "prescribers": 1789,
+    "class_claims": 148207,
+    "brand_claims": 23445.0,
+    "brand_share": 0.1581909086615342
+   },
+   {
+    "state": "ID",
+    "prescribers": 1592,
+    "class_claims": 137867,
+    "brand_claims": 21586.0,
+    "brand_share": 0.15657118817410984
+   },
+   {
+    "state": "OR",
+    "prescribers": 4063,
+    "class_claims": 343266,
+    "brand_claims": 53446.0,
+    "brand_share": 0.1556984962099363
+   },
+   {
+    "state": "VT",
+    "prescribers": 706,
+    "class_claims": 61566,
+    "brand_claims": 8633.0,
+    "brand_share": 0.14022349998375727
+   }
+  ]
+ },
+ "change": {
+  "data_first": {
+   "rows_2023": 390726,
+   "rows_2024": 412675,
+   "prescribers_2023": 260158,
+   "prescribers_2024": 276655,
+   "brand_rows_2023": 132410,
+   "brand_rows_2024": 134291,
+   "duplicate_prescriber_and_drug_rows": 0
+  },
+  "brand_claims_before": 5892811.0,
+  "brand_claims_after": 5888827.0,
+  "change": -3984.0,
+  "parts": {
+   "prescribers_who_left_the_file": -167366.0,
+   "prescribers_new_to_the_file": 177773.0,
+   "mix_more_or_less_class_volume_at_last_years_share": 404498.22991890775,
+   "rate_the_brands_share_for_each_prescriber": -418889.22991890775
+  },
+  "prescribers": {
+   "in_both_years": 221336,
+   "left": 38822,
+   "new": 55319
+  },
+  "class_claims_before": 26561216.0,
+  "class_claims_after": 29436340.0
+ },
+ "payments": {
+  "records_naming_the_brand": 77621,
+  "dollars": 5217597.29,
+  "records_with_no_npi": 96,
+  "recipients_with_an_npi": 35514,
+  "recipients_found_among_class_prescribers": 20966,
+  "share_of_recipients_found": 0.5903587317677536,
+  "share_of_records_naming_other_products_too": 0.0001545973383491581,
+  "by_nature": [
+   {
+    "Nature_of_Payment_or_Transfer_of_Value": "Compensation for services other than consulting, including serving as faculty or as a speaker at a venue other than a continuing education program",
+    "size": 894,
+    "sum": 2613832.5
+   },
+   {
+    "Nature_of_Payment_or_Transfer_of_Value": "Food and Beverage",
+    "size": 75663,
+    "sum": 2081529.86
+   },
+   {
+    "Nature_of_Payment_or_Transfer_of_Value": "Travel and Lodging",
+    "size": 951,
+    "sum": 207316.12
+   },
+   {
+    "Nature_of_Payment_or_Transfer_of_Value": "Consulting Fee",
+    "size": 43,
+    "sum": 189957.5
+   }
+  ],
+  "median_payment": 19.29,
+  "beside_prescribing": [
+   {
+    "paid": "No payment naming the brand",
+    "prescribers": 255689,
+    "class_claims": 24582044,
+    "brand_claims": 4657474.0,
+    "median_class_claims": 43.0,
+    "dollars": 0.0,
+    "brand_share": 0.18946650652809832
+   },
+   {
+    "paid": "Up to $100",
+    "prescribers": 17398,
+    "class_claims": 3863197,
+    "brand_claims": 925799.0,
+    "median_class_claims": 115.0,
+    "dollars": 627348.08,
+    "brand_share": 0.2396458166642809
+   },
+   {
+    "paid": "$100 to $1,000",
+    "prescribers": 3344,
+    "class_claims": 863683,
+    "brand_claims": 239617.0,
+    "median_class_claims": 130.0,
+    "dollars": 566591.25,
+    "brand_share": 0.2774362815986884
+   },
+   {
+    "paid": "Over $1,000",
+    "prescribers": 224,
+    "class_claims": 127416,
+    "brand_claims": 65937.0,
+    "median_class_claims": 468.5,
+    "dollars": 2649967.99,
+    "brand_share": 0.5174938783198343
+   }
+  ],
+  "inside_high_volume_cardiology": [
+   {
+    "paid": "No payment naming the brand",
+    "prescribers": 8156,
+    "class_claims": 4379103,
+    "brand_claims": 898062.0,
+    "brand_share": 0.20507898535384986
+   },
+   {
+    "paid": "Up to $100",
+    "prescribers": 3348,
+    "class_claims": 1954753,
+    "brand_claims": 468480.0,
+    "brand_share": 0.23966199310091862
+   },
+   {
+    "paid": "$100 to $1,000",
+    "prescribers": 748,
+    "class_claims": 476635,
+    "brand_claims": 136390.0,
+    "brand_share": 0.2861518772226127
+   },
+   {
+    "paid": "Over $1,000",
+    "prescribers": 139,
+    "class_claims": 105511,
+    "brand_claims": 54534.0,
+    "brand_share": 0.5168560624010766
+   }
+  ]
+ }
+}

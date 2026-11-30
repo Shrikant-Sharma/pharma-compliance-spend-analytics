@@ -1,0 +1,46 @@
+{
+ "source": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers/medicare-part-d-prescribers-by-provider-and-drug",
+ "class": "direct oral anticoagulants",
+ "years": {
+  "2024": {
+   "rows": 412675,
+   "prescribers": 276655,
+   "claims": 29436340.0,
+   "drug_cost": 25449600950.79,
+   "rows_by_generic_name": {
+    "Apixaban": 264286,
+    "Rivaroxaban": 134291,
+    "Dabigatran Etexilate Mesylate": 13930,
+    "Edoxaban Tosylate": 168
+   },
+   "claims_by_brand_name": {
+    "Eliquis": 22996543,
+    "Xarelto": 5888827,
+    "Pradaxa": 409643,
+    "Dabigatran Etexilate": 139041,
+    "Savaysa": 2286
+   },
+   "rows_with_the_patient_count_hidden": 225346
+  },
+  "2023": {
+   "rows": 390726,
+   "prescribers": 260158,
+   "claims": 26561216.0,
+   "drug_cost": 23054762905.48,
+   "rows_by_generic_name": {
+    "Apixaban": 245552,
+    "Rivaroxaban": 132410,
+    "Dabigatran Etexilate Mesylate": 12586,
+    "Edoxaban Tosylate": 178
+   },
+   "claims_by_brand_name": {
+    "Eliquis": 20163420,
+    "Xarelto": 5892811,
+    "Pradaxa": 433368,
+    "Dabigatran Etexilate": 69167,
+    "Savaysa": 2450
+   },
+   "rows_with_the_patient_count_hidden": 220135
+  }
+ }
+}

@@ -1,0 +1,6 @@
+# The prescribing steps (pipeline/, databricks/) and the tests. Pinned to the versions the results were produced with (Python 3.13).
+numpy==2.4.4
+pandas==2.3.3
+pyarrow==26.0.1
+pyspark==3.5.3
+pytest==9.2.0

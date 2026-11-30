@@ -1,0 +1,12 @@
+{
+ "drug_class": {
+  "name": "direct oral anticoagulants",
+  "generic_names": ["Apixaban", "Rivaroxaban", "Dabigatran Etexilate Mesylate", "Edoxaban Tosylate"],
+  "payment_product_names": ["ELIQUIS", "XARELTO", "PRADAXA", "SAVAYSA"]
+ },
+ "brand": {"prescribing_brand_name": "Xarelto", "generic_name": "Rivaroxaban", "payment_product_name": "XARELTO"},
+ "target_rule": {"class_volume_at_least_percentile": 75, "brand_share_at_most": 0.20},
+ "name_match_cut_off": 0.96,
+ "note": "Decisions, not results. The class is a list of generic names. The brand is one product in it. The target rule picks prescribers with high class volume and low brand share. The name-match cut-off is the lowest similarity that counts as the same person. Change any of them and run the prescribing steps again.",
+ "decided_by": "Shrikant Sharma, 2026-11-30. The reasons are in DECISIONS.md"
+}

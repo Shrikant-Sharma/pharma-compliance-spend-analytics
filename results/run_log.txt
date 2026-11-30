@@ -1,0 +1,791 @@
+Run started 2026-11-30 11:37
+Python 3.11.9 on Windows-10-10.0.26320-SP0, 16 threads; numpy 2.4.4, pandas 2.3.3, pyarrow 26.0.1, pyspark 3.5.3, pytest 9.2.0
+openjdk version "17.0.19" 2026-04-21
+HADOOP_HOME=C:\hadoop; PYSPARK_SUBMIT_ARGS=--master local[2] --driver-memory 4g pyspark-shell
+
+===== 3. The payments stream: the full 2024 Open Payments file, kept only where it names the class
+> python pipeline/10_fetch_class_payments.py
+  2,000,000 rows read, 27,128 kept, 49 seconds
+  4,000,000 rows read, 54,140 kept, 94 seconds
+  6,000,000 rows read, 80,575 kept, 145 seconds
+  8,000,000 rows read, 107,683 kept, 191 seconds
+  10,000,000 rows read, 134,530 kept, 233 seconds
+  12,000,000 rows read, 161,480 kept, 278 seconds
+  14,000,000 rows read, 188,236 kept, 319 seconds
+15,498,687 rows read, 208,343 name a product of the class: {'XARELTO': 77621, 'ELIQUIS': 130714, 'SAVAYSA': 8}
+----- done in 353 seconds
+
+===== 4. The prescribing data: the class's Part D rows for 2024 and 2023
+> python pipeline/11_fetch_prescribing.py
+  2024 Apixaban: 264,286 rows
+  2024 Rivaroxaban: 134,291 rows
+  2024 Dabigatran Etexilate Mesylate: 13,930 rows
+  2024 Edoxaban Tosylate: 168 rows
+  2023 Apixaban: 245,552 rows
+  2023 Rivaroxaban: 132,410 rows
+  2023 Dabigatran Etexilate Mesylate: 12,586 rows
+  2023 Edoxaban Tosylate: 178 rows
+{"2024": {"rows": 412675, "prescribers": 276655, "claims": 29436340.0}, "2023": {"rows": 390726, "prescribers": 260158, "claims": 26561216.0}}
+----- done in 103 seconds
+
+===== 6. The prescribing layer: join, segments, target list, share, the change in order, payments beside
+> python pipeline/12_prescribing_layer.py
+## 1. The join
+
+68,910 of this project's 288,942 physicians (23.8%) prescribed the class in 2024 at a level the file shows. Seen from the other side, 68,910 of the class's 276,655 prescribers (24.9%) are in the project, and they hold 39.3% of the class's claims. 89,531 of the class's prescribers are nurse practitioners or physician assistants, who are not in the project's physician file.
+
+## 2. Segments and the target list
+
+| Volume tier | Prescribers | Fewest class claims | Share of class claims | Brand share |
+|---|---|---|---|---|
+| High (top 10%) | 27,574 | 246 | 50.0% | 20.7% |
+| Middle (next 40%) | 110,598 | 46 | 39.2% | 21.3% |
+| Low (bottom 50%) | 138,483 | 11 | 10.8% | 12.1% |
+
+Target rule: class claims at or above the 75th percentile (108 claims) and a brand share of at most 25%. 47,214 prescribers meet it (17.1% of all). They hold 51.5% of the class's claims and give the brand 15.0% of them. 4,313 have no row for the brand at all, which means 0 to 10 claims: at this volume that is a share of at most 8.5%, so they still meet the rule.
+
+## 3. The brand's share of the class
+
+Overall: 20.0%.
+
+| Specialty | Prescribers | Class claims | Brand share |
+|---|---|---|---|
+| Internal Medicine | 60,014 | 6,662,823 | 18.7% |
+| Cardiology | 17,488 | 5,938,153 | 22.1% |
+| Family Practice | 63,981 | 5,770,300 | 19.9% |
+| Nurse Practitioner | 66,617 | 4,637,635 | 18.4% |
+| Physician Assistant | 22,914 | 1,521,452 | 19.8% |
+| Interventional Cardiology | 4,240 | 1,259,940 | 22.5% |
+| Clinical Cardiac Electrophysiology | 2,471 | 964,352 | 20.9% |
+| Hematology-Oncology | 6,434 | 518,736 | 26.5% |
+| General Practice | 3,398 | 305,275 | 23.6% |
+| Geriatric Medicine | 1,409 | 299,502 | 16.0% |
+| Hospitalist | 6,286 | 267,648 | 10.5% |
+| Pharmacist | 365 | 200,794 | 13.3% |
+| Medical Oncology | 2,014 | 129,015 | 26.6% |
+| Emergency Medicine | 1,168 | 108,160 | 15.8% |
+| Vascular Surgery | 1,897 | 101,118 | 45.7% |
+| Advanced Heart Failure and Transplant Cardiology | 676 | 100,736 | 17.6% |
+
+Highest by state: PR 36.7%, NM 27.2%, NE 27.1%, DE 26.9%, MN 24.7%. Lowest: MA 15.9%, ME 15.8%, ID 15.7%, OR 15.6%, VT 14.0%.
+
+## 4. The change in the brand's claims, 2023 to 2024
+
+Brand claims went from 5,892,811 to 5,888,827: -3,984. The class went from 26,561,216 to 29,436,340.
+
+| In this order | Claims |
+|---|---|
+| The data: rows, prescribers and duplicates checked first | 0 duplicate rows |
+| Prescribers who left the file (38,822) | -167,366 |
+| Prescribers new to the file (55,319) | +177,773 |
+| Mix: the same prescribers (221,336) wrote more of the class, at last year's share | +404,498 |
+| Rate: the brand's share fell or rose for each of them | -418,889 |
+| Total | -3,984 |
+
+## 5. Payments beside prescribing
+
+77,621 payment records in 2024 name the brand, $5,217,597 in all, with a median of $19.29. The two largest kinds: compensation for services other than consulting, 894 records and $2,613,832; food and beverage, 75,663 records and $2,081,530. 35,514 recipients have an NPI, and 20,966 of them (59.0%) are among the class's prescribers.
+
+| Payments naming the brand, 2024 | Prescribers | Median class claims | Brand share |
+|---|---|---|---|
+| No payment naming the brand | 255,689 | 43 | 18.9% |
+| Up to $100 | 17,398 | 115 | 24.0% |
+| $100 to $1,000 | 3,344 | 130 | 27.7% |
+| Over $1,000 | 224 | 468 | 51.7% |
+
+Inside one group, high-volume cardiology: No payment naming the brand: 8,156 prescribers, brand share 20.5%; Up to $100: 3,348 prescribers, brand share 24.0%; $100 to $1,000: 748 prescribers, brand share 28.6%; Over $1,000: 139 prescribers, brand share 51.7%.
+
+These rows sit side by side. They do not show that a payment changes prescribing. A company pays the prescribers it already works with, larger prescribers are visited more, and both files cover one year.
+----- done in 14 seconds
+
+===== 7. Name matching, scored against the NPI
+> python pipeline/13_name_matching.py
+8,000 payment recipients were matched by name and state to 276,655 prescribers. 5,319 of them really are in the prescriber file, by NPI.
+
+| Rule | Matches made | Right | Wrong | Precision | Recall | Tied, left unmatched |
+|---|---|---|---|---|---|---|
+| Exact cleaned name and state, one candidate only | 4,884 | 4,841 | 43 | 99.1% | 91.0% | |
+| Similarity at least 1.00 | 4,956 | 4,912 | 44 | 99.1% | 92.3% | 20 |
+| Similarity at least 0.98 | 4,989 | 4,930 | 59 | 98.8% | 92.7% | 21 |
+| Similarity at least 0.96 | 5,033 | 4,954 | 79 | 98.4% | 93.1% | 21 |
+| Similarity at least 0.94 | 5,099 | 4,993 | 106 | 97.9% | 93.9% | 22 |
+| Similarity at least 0.92 (chosen) | 5,163 | 5,006 | 157 | 97.0% | 94.1% | 27 |
+| Similarity at least 0.90 | 5,280 | 5,010 | 270 | 94.9% | 94.2% | 32 |
+| Similarity at least 0.88 | 5,472 | 5,013 | 459 | 91.6% | 94.2% | 41 |
+| Similarity at least 0.85 | 5,837 | 5,014 | 823 | 85.9% | 94.3% | 57 |
+
+Pairs the fuzzy rule found and exact matching missed (payment file / prescriber file, similarity): SOTOMONTE ARIZA, JUAN / SOTOMONTE ARIZA, JUAN CARLOS (0.95); OSBORNE, LA DONNA / OSBORNE, LADONNA (0.99); VAN RIESSEN, JAMES / VANRIESSEN, JAMES (0.99); VALURE, ELIZABETH / VALURE, ELIZABETH ANN (0.98); LEUNG, WAI LAP / LEUNG, WAI (0.95); AUSTREIM, MELISSA / AUSTREIM KRELL, MELISSA (0.95).
+
+Pairs it got wrong: WILKES, ANDREW / WILKS, ANDREW (0.98); HAWKINS, DAVID / HARKINS, DAVID (0.95); PATEL, EKTABEN / PATEL, EKTA (0.97); HAM, ASHLEY / HAM, HALEY (0.95); WILSON, REBECCA / WILSON, REBEKKAH (0.95); HARVEY, JAMES / HARTY, JAMES (0.93).
+----- done in 67 seconds
+
+===== 8a. The fifteen monitors
+> python pipeline/14_monitors.py
+| Monitor | Value | Limit | Result | On failure | Owner |
+|---|---|---|---|---|---|
+| Rows read from the full Open Payments file | 15,498,687 | at least 14,000,000 | pass | stop | to be named |
+| Share of the class's payment rows with no NPI | 0.1% | at most 1.0% | pass | warn | to be named |
+| Change in the class's prescribing rows from last year | 5.6% | at least -15.0%, at most 15.0% | pass | stop | to be named |
+| Rows that repeat a prescriber and drug within a year | 0 | at most 0 | pass | stop | to be named |
+| Prescribing rows whose NPI is not ten digits | 0 | at most 0 | pass | stop | to be named |
+| Prescribing rows with 10 or fewer claims, which the file should never hold | 0 | at most 0 | pass | stop | to be named |
+| Share of prescribing rows whose patient count is hidden | 54.6% | at most 60.0% | pass | warn | to be named |
+| Brand names in the class's rows that settings.json does not list | 1 | at most 1 | pass | warn | to be named |
+| Change in the class's claims from last year | 10.8% | at least -15.0%, at most 15.0% | pass | warn | to be named |
+| Change in the brand's claims from last year | -0.1% | at least -10.0%, at most 10.0% | pass | warn | to be named |
+| Share of the brand's paid recipients found among the class's prescribers | 59.0% | at least 50.0% | pass | warn | to be named |
+| Share of this project's physicians found among the class's prescribers | 23.8% | at least 20.0% | pass | warn | to be named |
+| For people in both files, share whose cleaned last name is the same | 97.7% | at least 95.0% | pass | warn | to be named |
+| For people in both files, share whose state is the same | 98.6% | at least 90.0% | pass | warn | to be named |
+| For people in both files with a specialty that can be compared, share whose specialty group is the same | 96.8% | at least 85.0% | pass | warn | to be named |
+----- done in 6 seconds
+
+===== 8b. A planted defect: the 2024 extract cut to half in a copy
+> python checks/plant_a_defect.py
+The 2024 prescribing extract was cut from 412,675 rows to its first 206,337, in a copy, as a download that stopped part way would be. The monitors were measured on the copy with the same code as step 14.
+
+| Monitor | On the real file | Value on the halved copy | Result | On failure |
+|---|---|---|---|---|
+| Rows read from the full Open Payments file | pass | 15,498,687 | pass | stop |
+| Share of the class's payment rows with no NPI | pass | 0.1% | pass | warn |
+| Change in the class's prescribing rows from last year | pass | -47.2% | **FAIL** | stop |
+| Rows that repeat a prescriber and drug within a year | pass | 0 | pass | stop |
+| Prescribing rows whose NPI is not ten digits | pass | 0 | pass | stop |
+| Prescribing rows with 10 or fewer claims, which the file should never hold | pass | 0 | pass | stop |
+| Share of prescribing rows whose patient count is hidden | pass | 44.9% | pass | warn |
+| Brand names in the class's rows that settings.json does not list | pass | 0 | pass | warn |
+| Change in the class's claims from last year | pass | -32.3% | **FAIL** | warn |
+| Change in the brand's claims from last year | pass | -100.0% | **FAIL** | warn |
+| Share of the brand's paid recipients found among the class's prescribers | pass | 45.0% | **FAIL** | warn |
+| Share of this project's physicians found among the class's prescribers | pass | 18.1% | **FAIL** | warn |
+| For people in both files, share whose cleaned last name is the same | pass | 97.7% | pass | warn |
+| For people in both files, share whose state is the same | pass | 98.5% | pass | warn |
+| For people in both files with a specialty that can be compared, share whose specialty group is the same | pass | 96.8% | pass | warn |
+
+Monitors that fail and stop: prescribing_rows_change.
+The monitor this defect is for, prescribing_rows_change: it fails and stops the job, as it should.
+
+The halved copy and the two untouched extracts are in data/prescribing/defect/, for the Databricks run that must stop.
+----- done in 10 seconds
+
+===== 9a. The job on local Spark: bronze, monitors, silver, gold, as parquet tables
+> python databricks/prescribing_job.py --task all --source data/prescribing --target data/prescribing/tables --format parquet
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+task: bronze
+26/11/30 11:46:55 WARN ZlibFactory: Failed to load/initialize native-zlib library
+task: monitors
+pass  prescribing_rows_change: 0.05617491541387065
+pass  duplicate_prescriber_drug_rows: 0
+pass  npi_not_ten_digits: 0
+pass  rows_under_the_publication_floor: 0
+task: silver
+task: gold
+SUCCESS: The process with PID 18356 (child process of PID 20216) has been terminated.
+SUCCESS: The process with PID 20216 (child process of PID 9644) has been terminated.
+SUCCESS: The process with PID 9644 (child process of PID 26048) has been terminated.
+----- done in 35 seconds
+
+===== 9b. The job's tables against the layer's numbers (pipeline step 12)
+> python checks/job_against_pandas.py
+The Spark job's parquet tables in data/prescribing/tables, against the pandas step's results.
+
+| What | Step 12 (pandas) | The job (Spark) | Result |
+|---|---|---|---|
+| Prescriber-years in silver (2024 and 2023) | 536,813 | 536,813 | same |
+| Prescribers, High (top 10%) | 27,574 | 27,574 | same |
+| Class claims, High (top 10%) | 14,706,869 | 14,706,869 | same |
+| Prescribers, Low (bottom 50%) | 138,483 | 138,483 | same |
+| Class claims, Low (bottom 50%) | 3,176,630 | 3,176,630 | same |
+| Prescribers, Middle (next 40%) | 110,598 | 110,598 | same |
+| Class claims, Middle (next 40%) | 11,552,841 | 11,552,841 | same |
+| Brand share, all prescribers (in millionths) | 200,052.962 | 200,052.962 | same |
+| Prescribers on the target list | 47,214 | 47,214 | same |
+| Target NPIs in one list and not the other | 0 | 0 | same |
+| Brand claims, change 2023 to 2024 | -3,984 | -3,984 | same |
+| Prescribers who left the file | -167,366 | -167,366 | same |
+| Prescribers new to the file | 177,773 | 177,773 | same |
+| Mix | 404,498.23 | 404,498.23 | same |
+| Rate | -418,889.23 | -418,889.23 | same |
+
+15 of 15 the same.
+----- done in 2 seconds
+
+===== 9c. The job on the halved copy: it must stop at its monitors task
+> python checks/job_stops_on_the_defect.py
+The whole job, run on data/prescribing/defect: the 2024 extract cut to half, the other two untouched.
+
+What the job printed:
+
+```
+task: bronze
+task: monitors
+FAIL  prescribing_rows_change: -0.47191382196219345
+pass  duplicate_prescriber_drug_rows: 0
+pass  npi_not_ten_digits: 0
+pass  rows_under_the_publication_floor: 0
+    raise RuntimeError(f"Stopped by: {', '.join(failed)}")
+RuntimeError: Stopped by: prescribing_rows_change
+```
+
+Exit code 1. Tables written: bronze_class_payments, bronze_part_d_2023, bronze_part_d_2024.
+Result: the job stopped at its monitors task, and no silver or gold table was written.
+----- done in 20 seconds
+
+===== D. The options for decisions 1 and 2, on this run's data
+> python checks/decision_options.py
+# The options for decisions 1 and 2, on this run's data
+
+## Decision 1: the target rule
+
+276,655 prescribers of the class in 2024. The brand's share of all their class claims: 20.0%.
+
+| Rule | Prescribers | Of all | Of class claims | Their brand share | No brand row | Median class claims |
+|---|---|---|---|---|---|---|
+| 50th percentile (45 claims), share at most 15% | 40,414 | 14.6% | 28.7% | 8.6% | 19,275 | 121 |
+| 50th percentile (45 claims), share at most 20% | 70,380 | 25.4% | 47.7% | 11.5% | 29,284 | 111 |
+| 50th percentile (45 claims), share at most 25% | 89,794 | 32.5% | 61.8% | 14.0% | 29,284 | 113 |
+| 75th percentile (108 claims), share at most 15% | 22,741 | 8.2% | 24.0% | 9.8% | 4,313 | 204 |
+| 75th percentile (108 claims), share at most 20% | 36,105 | 13.1% | 39.5% | 12.8% | 4,313 | 210 |
+| 75th percentile (108 claims), share at most 25% (in settings.json now) | 47,214 | 17.1% | 51.5% | 15.0% | 4,313 | 211 |
+| 90th percentile (245 claims), share at most 15% | 9,051 | 3.3% | 16.6% | 10.5% | 342 | 403 |
+| 90th percentile (245 claims), share at most 20% | 15,091 | 5.5% | 28.1% | 13.3% | 342 | 414 |
+| 90th percentile (245 claims), share at most 25% | 19,837 | 7.2% | 36.7% | 15.4% | 342 | 414 |
+
+## Decision 2: the name-match cut-off
+
+8,000 recipients, 5,319 of them truly in the prescriber file.
+
+| Rule | Matches made | Right | Wrong | Precision | Recall |
+|---|---|---|---|---|---|
+| Exact cleaned name and state | 4,884 | 4,841 | 43 | 99.1% | 91.0% |
+| Similarity at least 1.00 | 4,956 | 4,912 | 44 | 99.1% | 92.3% |
+| Similarity at least 0.98 | 4,989 | 4,930 | 59 | 98.8% | 92.7% |
+| Similarity at least 0.96 | 5,033 | 4,954 | 79 | 98.4% | 93.1% |
+| Similarity at least 0.94 | 5,099 | 4,993 | 106 | 97.9% | 93.9% |
+| Similarity at least 0.92 | 5,163 | 5,006 | 157 | 97.0% | 94.1% |
+| Similarity at least 0.90 | 5,280 | 5,010 | 270 | 94.9% | 94.2% |
+| Similarity at least 0.88 | 5,472 | 5,013 | 459 | 91.6% | 94.2% |
+| Similarity at least 0.85 | 5,837 | 5,014 | 823 | 85.9% | 94.3% |
+----- done in 2 seconds
+
+===== S. The summary: my numbers beside the build's
+> python checks/run_summary.py
+# Run summary: my numbers beside the build's
+
+My run of 2026-11-30, on Windows 10 (10.0.26320), AMD Ryzen 7 4800H with Radeon Graphics, 16 threads.
+
+Packages: Python 3.11.9, numpy 2.4.4, pandas 2.3.3, pyarrow 26.0.1, pyspark 3.5.3, pytest 9.2.0, Java openjdk version "17.0.19" 2026-04-21.
+
+Sources: the 2024 Open Payments general payments file (OP_DTL_GNRL_PGYR2024_P06302026_06032026.csv, last modified Tue, 02 Jun 2026 10:02:30 GMT), and CMS's Medicare Part D Prescribers by Provider and Drug, data years 2024 and 2023, through its data service.
+
+The reference is the build of November 23, 2026, on Linux with Python 3.13, the same pinned packages, and the same two publications. Numbers are compared as parsed values, not as bytes, and count as the same when they agree to nine significant digits.
+
+**454 of 454 numbers are the same as the build's. The target list: the same 47,214 rows and values.**
+
+## The numbers that matter
+
+| What | The build, Nov 23 | My run, 2026-11-30 | Result |
+|---|---|---|---|
+| Payment rows read from the full 2024 file | 15,498,687 | 15,498,687 | same |
+| Payment rows naming a product of the class | 208,343 | 208,343 | same |
+| Payment rows naming Xarelto | 77,621 | 77,621 | same |
+| Prescribing rows, 2024 | 412,675 | 412,675 | same |
+| Prescribing rows, 2023 | 390,726 | 390,726 | same |
+| Prescribers of the class, 2024 | 276,655 | 276,655 | same |
+| Class claims, 2024 | 29,436,340 | 29,436,340 | same |
+| Class claims, 2023 | 26,561,216 | 26,561,216 | same |
+| Project physicians found among the class's prescribers | 68,910 | 68,910 | same |
+| ... as a share of the project's 288,942 | 23.8% | 23.8% | same |
+| Class prescribers who are in the project | 24.9% | 24.9% | same |
+| Class claims those prescribers hold | 39.3% | 39.3% | same |
+| Class prescribers who are NPs or PAs | 89,531 | 89,531 | same |
+| High tier: prescribers | 27,574 | 27,574 | same |
+| High tier: fewest class claims | 246 | 246 | same |
+| High tier: share of class claims | 50.0% | 50.0% | same |
+| Low tier: brand share | 12.1% | 12.1% | same |
+| Target rule: class claims floor | 108 | 108 | same |
+| Target list: prescribers | 47,214 | 47,214 | same |
+| Target list: share of all prescribers | 17.1% | 17.1% | same |
+| Target list: share of class claims | 51.5% | 51.5% | same |
+| Target list: brand share | 15.0% | 15.0% | same |
+| Target list: no brand row | 4,313 | 4,313 | same |
+| Brand share of the class, 2024 | 20.0% | 20.0% | same |
+| Brand claims, 2023 | 5,892,811 | 5,892,811 | same |
+| Brand claims, 2024 | 5,888,827 | 5,888,827 | same |
+| Change: prescribers who left the file | -167,366 | -167,366 | same |
+| Change: prescribers new to the file | 177,773 | 177,773 | same |
+| Change: mix | 404,498 | 404,498 | same |
+| Change: rate | -418,889 | -418,889 | same |
+| Change: total | -3,984 | -3,984 | same |
+| Prescribers in both years | 221,336 | 221,336 | same |
+| Payment records naming the brand | 77,621 | 77,621 | same |
+| Their dollars | $5,217,597 | $5,217,597 | same |
+| Their median | $19.29 | $19.29 | same |
+| Paid recipients found among the prescribers | 59.0% | 59.0% | same |
+| Brand share, no payment naming the brand | 18.9% | 18.9% | same |
+| Brand share, paid over $1,000 | 51.7% | 51.7% | same |
+| Prescribers paid over $1,000 | 224 | 224 | same |
+| Recipients truly in the prescriber file (of 8,000) | 5,319 | 5,319 | same |
+| Exact matching: precision | 99.1% | 99.1% | same |
+| Exact matching: recall | 91.0% | 91.0% | same |
+| Exact matching: wrong matches | 43 | 43 | same |
+| At 0.92: precision | 97.0% | 97.0% | same |
+| At 0.92: recall | 94.1% | 94.1% | same |
+| At 0.92: wrong matches | 157 | 157 | same |
+| At 0.90: wrong matches | 270 | 270 | same |
+| Monitor: last name agrees | 97.7% | 97.7% | same |
+| Monitor: state agrees | 98.6% | 98.6% | same |
+| Monitor: specialty group agrees | 96.8% | 96.8% | same |
+| Monitor: hidden patient counts | 54.6% | 54.6% | same |
+
+## Every number, by file
+
+| File | Numbers the same | Text the same |
+|---|---|---|
+| class_payments_profile.json | 8 of 8 | 1 of 1 |
+| prescribing_profile.json | 28 of 28 | 2 of 2 |
+| prescribing_layer.json | 312 of 312 | 85 of 85 |
+| name_matching.json | 73 of 73 | 12 of 12 |
+| monitors.json | 33 of 33 | 75 of 75 |
+| target_list.csv | 283,284 of 283,284 cells | 47,214 rows in my run, 47,214 in the build, 47,214 NPIs in both |
+
+## What differs
+
+Nothing. Every number and every text field is the same as the build's.
+
+## The run's checks
+
+| Check | Result |
+|---|---|
+| Half the 2024 rows in a copy: prescribing_rows_change fails and stops | pass |
+| The job's tables against step 12: 15 of 15 the same | pass |
+| The job on the halved copy: stopped at monitors, nothing built | pass |
+
+Every line is in results/run_comparison.csv. The run's own output is results/run_log.txt.
+----- done in 2 seconds
+
+===== All steps finished
+    353 s   3. The payments stream: the full 2024 Open Payments file, kept only where it nam
+    103 s   4. The prescribing data: the class's Part D rows for 2024 and 2023
+     14 s   6. The prescribing layer: join, segments, target list, share, the change in orde
+     67 s   7. Name matching, scored against the NPI
+      6 s   8a. The fifteen monitors
+     10 s   8b. A planted defect: the 2024 extract cut to half in a copy
+     35 s   9a. The job on local Spark: bronze, monitors, silver, gold, as parquet tables
+      2 s   9b. The job's tables against the layer's numbers (pipeline step 12)
+     20 s   9c. The job on the halved copy: it must stop at its monitors task
+      2 s   D. The options for decisions 1 and 2, on this run's data
+      2 s   S. The summary: my numbers beside the build's
+    615 s   in all
+Run started 2026-11-30 11:57, from step 6
+Python 3.11.9 on Windows-10-10.0.26320-SP0, 16 threads; numpy 2.4.4, pandas 2.3.3, pyarrow 26.0.1, pyspark 3.5.3, pytest 9.2.0
+openjdk version "17.0.19" 2026-04-21
+HADOOP_HOME=C:\hadoop; PYSPARK_SUBMIT_ARGS=--master local[2] --driver-memory 4g pyspark-shell
+
+===== 6. The prescribing layer: join, segments, target list, share, the change in order, payments beside
+> python pipeline/12_prescribing_layer.py
+## 1. The join
+
+68,910 of this project's 288,942 physicians (23.8%) prescribed the class in 2024 at a level the file shows. Seen from the other side, 68,910 of the class's 276,655 prescribers (24.9%) are in the project, and they hold 39.3% of the class's claims. 89,531 of the class's prescribers are nurse practitioners or physician assistants, who are not in the project's physician file.
+
+## 2. Segments and the target list
+
+| Volume tier | Prescribers | Fewest class claims | Share of class claims | Brand share |
+|---|---|---|---|---|
+| High (top 10%) | 27,574 | 246 | 50.0% | 20.7% |
+| Middle (next 40%) | 110,598 | 46 | 39.2% | 21.3% |
+| Low (bottom 50%) | 138,483 | 11 | 10.8% | 12.1% |
+
+Target rule: class claims at or above the 75th percentile (108 claims) and a brand share of at most 20%. 36,105 prescribers meet it (13.1% of all). They hold 39.5% of the class's claims and give the brand 12.8% of them. 4,313 have no row for the brand at all, which means 0 to 10 claims: at this volume that is a share of at most 8.5%, so they still meet the rule.
+
+## 3. The brand's share of the class
+
+Overall: 20.0%.
+
+| Specialty | Prescribers | Class claims | Brand share |
+|---|---|---|---|
+| Internal Medicine | 60,014 | 6,662,823 | 18.7% |
+| Cardiology | 17,488 | 5,938,153 | 22.1% |
+| Family Practice | 63,981 | 5,770,300 | 19.9% |
+| Nurse Practitioner | 66,617 | 4,637,635 | 18.4% |
+| Physician Assistant | 22,914 | 1,521,452 | 19.8% |
+| Interventional Cardiology | 4,240 | 1,259,940 | 22.5% |
+| Clinical Cardiac Electrophysiology | 2,471 | 964,352 | 20.9% |
+| Hematology-Oncology | 6,434 | 518,736 | 26.5% |
+| General Practice | 3,398 | 305,275 | 23.6% |
+| Geriatric Medicine | 1,409 | 299,502 | 16.0% |
+| Hospitalist | 6,286 | 267,648 | 10.5% |
+| Pharmacist | 365 | 200,794 | 13.3% |
+| Medical Oncology | 2,014 | 129,015 | 26.6% |
+| Emergency Medicine | 1,168 | 108,160 | 15.8% |
+| Vascular Surgery | 1,897 | 101,118 | 45.7% |
+| Advanced Heart Failure and Transplant Cardiology | 676 | 100,736 | 17.6% |
+
+Highest by state: PR 36.7%, NM 27.2%, NE 27.1%, DE 26.9%, MN 24.7%. Lowest: MA 15.9%, ME 15.8%, ID 15.7%, OR 15.6%, VT 14.0%.
+
+## 4. The change in the brand's claims, 2023 to 2024
+
+Brand claims went from 5,892,811 to 5,888,827: -3,984. The class went from 26,561,216 to 29,436,340.
+
+| In this order | Claims |
+|---|---|
+| The data: rows, prescribers and duplicates checked first | 0 duplicate rows |
+| Prescribers who left the file (38,822) | -167,366 |
+| Prescribers new to the file (55,319) | +177,773 |
+| Mix: the same prescribers (221,336) wrote more of the class, at last year's share | +404,498 |
+| Rate: the brand's share fell or rose for each of them | -418,889 |
+| Total | -3,984 |
+
+## 5. Payments beside prescribing
+
+77,621 payment records in 2024 name the brand, $5,217,597 in all, with a median of $19.29. The two largest kinds: compensation for services other than consulting, 894 records and $2,613,832; food and beverage, 75,663 records and $2,081,530. 35,514 recipients have an NPI, and 20,966 of them (59.0%) are among the class's prescribers.
+
+| Payments naming the brand, 2024 | Prescribers | Median class claims | Brand share |
+|---|---|---|---|
+| No payment naming the brand | 255,689 | 43 | 18.9% |
+| Up to $100 | 17,398 | 115 | 24.0% |
+| $100 to $1,000 | 3,344 | 130 | 27.7% |
+| Over $1,000 | 224 | 468 | 51.7% |
+
+Inside one group, high-volume cardiology: No payment naming the brand: 8,156 prescribers, brand share 20.5%; Up to $100: 3,348 prescribers, brand share 24.0%; $100 to $1,000: 748 prescribers, brand share 28.6%; Over $1,000: 139 prescribers, brand share 51.7%.
+
+These rows sit side by side. They do not show that a payment changes prescribing. A company pays the prescribers it already works with, larger prescribers are visited more, and both files cover one year.
+----- done in 15 seconds
+
+===== 7. Name matching, scored against the NPI
+> python pipeline/13_name_matching.py
+8,000 payment recipients were matched by name and state to 276,655 prescribers. 5,319 of them really are in the prescriber file, by NPI.
+
+| Rule | Matches made | Right | Wrong | Precision | Recall | Tied, left unmatched |
+|---|---|---|---|---|---|---|
+| Exact cleaned name and state, one candidate only | 4,884 | 4,841 | 43 | 99.1% | 91.0% | |
+| Similarity at least 1.00 | 4,956 | 4,912 | 44 | 99.1% | 92.3% | 20 |
+| Similarity at least 0.98 | 4,989 | 4,930 | 59 | 98.8% | 92.7% | 21 |
+| Similarity at least 0.96 (chosen) | 5,033 | 4,954 | 79 | 98.4% | 93.1% | 21 |
+| Similarity at least 0.94 | 5,099 | 4,993 | 106 | 97.9% | 93.9% | 22 |
+| Similarity at least 0.92 | 5,163 | 5,006 | 157 | 97.0% | 94.1% | 27 |
+| Similarity at least 0.90 | 5,280 | 5,010 | 270 | 94.9% | 94.2% | 32 |
+| Similarity at least 0.88 | 5,472 | 5,013 | 459 | 91.6% | 94.2% | 41 |
+| Similarity at least 0.85 | 5,837 | 5,014 | 823 | 85.9% | 94.3% | 57 |
+
+Pairs the fuzzy rule found and exact matching missed (payment file / prescriber file, similarity): OSBORNE, LA DONNA / OSBORNE, LADONNA (0.99); VAN RIESSEN, JAMES / VANRIESSEN, JAMES (0.99); VALURE, ELIZABETH / VALURE, ELIZABETH ANN (0.98); MANIAR, MIHER / MANIAR, MIHIR (0.96); WALLACE, MELAINE / WALLACE, MELANIE (0.99); ATTIA, NADAR / ATTIA, NADER (0.96).
+
+Pairs it got wrong: WILKES, ANDREW / WILKS, ANDREW (0.98); PATEL, EKTABEN / PATEL, EKTA (0.97); SINGH, SUNDEEP / SINGH, SANDEEP (0.97); HILL, LINDA / HILL, LINDSAY (0.98); JACKSON, ALLISON / JACKSON, ALISON (0.98); PATEL, PRITESH / PATEL, PRIYESH (0.97).
+----- done in 79 seconds
+
+===== 8a. The fifteen monitors
+> python pipeline/14_monitors.py
+| Monitor | Value | Limit | Result | On failure | Owner |
+|---|---|---|---|---|---|
+| Rows read from the full Open Payments file | 15,498,687 | at least 14,000,000 | pass | stop | Pipeline owner |
+| Share of the class's payment rows with no NPI | 0.1% | at most 1.0% | pass | warn | Pipeline owner |
+| Change in the class's prescribing rows from last year | 5.6% | at least -15.0%, at most 15.0% | pass | stop | Pipeline owner |
+| Rows that repeat a prescriber and drug within a year | 0 | at most 0 | pass | stop | Pipeline owner |
+| Prescribing rows whose NPI is not ten digits | 0 | at most 0 | pass | stop | Pipeline owner |
+| Prescribing rows with 10 or fewer claims, which the file should never hold | 0 | at most 0 | pass | stop | Pipeline owner |
+| Share of prescribing rows whose patient count is hidden | 54.6% | at most 60.0% | pass | warn | Pipeline owner |
+| Brand names in the class's rows that settings.json does not list | 1 | at most 1 | pass | warn | Brand analytics lead |
+| Change in the class's claims from last year | 10.8% | at least 0.0%, at most 20.0% | pass | warn | Brand analytics lead |
+| Change in the brand's claims from last year | -0.1% | at least -5.0%, at most 5.0% | pass | warn | Brand analytics lead |
+| Share of the brand's paid recipients found among the class's prescribers | 59.0% | at least 50.0% | pass | warn | Data steward (people and matching) |
+| Share of this project's physicians found among the class's prescribers | 23.8% | at least 20.0% | pass | warn | Data steward (people and matching) |
+| For people in both files, share whose cleaned last name is the same | 97.7% | at least 95.0% | pass | warn | Data steward (people and matching) |
+| For people in both files, share whose state is the same | 98.6% | at least 90.0% | pass | warn | Data steward (people and matching) |
+| For people in both files with a specialty that can be compared, share whose specialty group is the same | 96.8% | at least 85.0% | pass | warn | Data steward (people and matching) |
+----- done in 7 seconds
+
+===== 8b. A planted defect: the 2024 extract cut to half in a copy
+> python checks/plant_a_defect.py
+The 2024 prescribing extract was cut from 412,675 rows to its first 206,337, in a copy, as a download that stopped part way would be. The monitors were measured on the copy with the same code as step 14.
+
+| Monitor | On the real file | Value on the halved copy | Result | On failure |
+|---|---|---|---|---|
+| Rows read from the full Open Payments file | pass | 15,498,687 | pass | stop |
+| Share of the class's payment rows with no NPI | pass | 0.1% | pass | warn |
+| Change in the class's prescribing rows from last year | pass | -47.2% | **FAIL** | stop |
+| Rows that repeat a prescriber and drug within a year | pass | 0 | pass | stop |
+| Prescribing rows whose NPI is not ten digits | pass | 0 | pass | stop |
+| Prescribing rows with 10 or fewer claims, which the file should never hold | pass | 0 | pass | stop |
+| Share of prescribing rows whose patient count is hidden | pass | 44.9% | pass | warn |
+| Brand names in the class's rows that settings.json does not list | pass | 0 | pass | warn |
+| Change in the class's claims from last year | pass | -32.3% | **FAIL** | warn |
+| Change in the brand's claims from last year | pass | -100.0% | **FAIL** | warn |
+| Share of the brand's paid recipients found among the class's prescribers | pass | 45.0% | **FAIL** | warn |
+| Share of this project's physicians found among the class's prescribers | pass | 18.1% | **FAIL** | warn |
+| For people in both files, share whose cleaned last name is the same | pass | 97.7% | pass | warn |
+| For people in both files, share whose state is the same | pass | 98.5% | pass | warn |
+| For people in both files with a specialty that can be compared, share whose specialty group is the same | pass | 96.8% | pass | warn |
+
+Monitors that fail and stop: prescribing_rows_change.
+The monitor this defect is for, prescribing_rows_change: it fails and stops the job, as it should.
+
+The halved copy and the two untouched extracts are in data/prescribing/defect/, for the Databricks run that must stop.
+----- done in 12 seconds
+
+===== 9a. The job on local Spark: bronze, monitors, silver, gold, as parquet tables
+> python databricks/prescribing_job.py --task all --source data/prescribing --target data/prescribing/tables --format parquet
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+task: bronze
+26/11/30 11:59:45 WARN ZlibFactory: Failed to load/initialize native-zlib library
+task: monitors
+pass  prescribing_rows_change: 0.05617491541387065
+pass  duplicate_prescriber_drug_rows: 0
+pass  npi_not_ten_digits: 0
+pass  rows_under_the_publication_floor: 0
+task: silver
+task: gold
+SUCCESS: The process with PID 33132 (child process of PID 24964) has been terminated.
+SUCCESS: The process with PID 24964 (child process of PID 15472) has been terminated.
+SUCCESS: The process with PID 15472 (child process of PID 28696) has been terminated.
+----- done in 43 seconds
+
+===== 9b. The job's tables against the layer's numbers (pipeline step 12)
+> python checks/job_against_pandas.py
+The Spark job's parquet tables in data/prescribing/tables, against the pandas step's results.
+
+| What | Step 12 (pandas) | The job (Spark) | Result |
+|---|---|---|---|
+| Prescriber-years in silver (2024 and 2023) | 536,813 | 536,813 | same |
+| Prescribers, High (top 10%) | 27,574 | 27,574 | same |
+| Class claims, High (top 10%) | 14,706,869 | 14,706,869 | same |
+| Prescribers, Low (bottom 50%) | 138,483 | 138,483 | same |
+| Class claims, Low (bottom 50%) | 3,176,630 | 3,176,630 | same |
+| Prescribers, Middle (next 40%) | 110,598 | 110,598 | same |
+| Class claims, Middle (next 40%) | 11,552,841 | 11,552,841 | same |
+| Brand share, all prescribers (in millionths) | 200,052.962 | 200,052.962 | same |
+| Prescribers on the target list | 36,105 | 36,105 | same |
+| Target NPIs in one list and not the other | 0 | 0 | same |
+| Brand claims, change 2023 to 2024 | -3,984 | -3,984 | same |
+| Prescribers who left the file | -167,366 | -167,366 | same |
+| Prescribers new to the file | 177,773 | 177,773 | same |
+| Mix | 404,498.23 | 404,498.23 | same |
+| Rate | -418,889.23 | -418,889.23 | same |
+
+15 of 15 the same.
+----- done in 2 seconds
+
+===== 9c. The job on the halved copy: it must stop at its monitors task
+> python checks/job_stops_on_the_defect.py
+The whole job, run on data/prescribing/defect: the 2024 extract cut to half, the other two untouched.
+
+What the job printed:
+
+```
+task: bronze
+task: monitors
+FAIL  prescribing_rows_change: -0.47191382196219345
+pass  duplicate_prescriber_drug_rows: 0
+pass  npi_not_ten_digits: 0
+pass  rows_under_the_publication_floor: 0
+    raise RuntimeError(f"Stopped by: {', '.join(failed)}")
+RuntimeError: Stopped by: prescribing_rows_change
+```
+
+Exit code 1. Tables written: bronze_class_payments, bronze_part_d_2023, bronze_part_d_2024.
+Result: the job stopped at its monitors task, and no silver or gold table was written.
+----- done in 24 seconds
+
+===== D. The options for decisions 1 and 2, on this run's data
+> python checks/decision_options.py
+# The options for decisions 1 and 2, on this run's data
+
+## Decision 1: the target rule
+
+276,655 prescribers of the class in 2024. The brand's share of all their class claims: 20.0%.
+
+| Rule | Prescribers | Of all | Of class claims | Their brand share | No brand row | Median class claims |
+|---|---|---|---|---|---|---|
+| 50th percentile (45 claims), share at most 15% | 40,414 | 14.6% | 28.7% | 8.6% | 19,275 | 121 |
+| 50th percentile (45 claims), share at most 20% | 70,380 | 25.4% | 47.7% | 11.5% | 29,284 | 111 |
+| 50th percentile (45 claims), share at most 25% | 89,794 | 32.5% | 61.8% | 14.0% | 29,284 | 113 |
+| 75th percentile (108 claims), share at most 15% | 22,741 | 8.2% | 24.0% | 9.8% | 4,313 | 204 |
+| 75th percentile (108 claims), share at most 20% (in settings.json now) | 36,105 | 13.1% | 39.5% | 12.8% | 4,313 | 210 |
+| 75th percentile (108 claims), share at most 25% | 47,214 | 17.1% | 51.5% | 15.0% | 4,313 | 211 |
+| 90th percentile (245 claims), share at most 15% | 9,051 | 3.3% | 16.6% | 10.5% | 342 | 403 |
+| 90th percentile (245 claims), share at most 20% | 15,091 | 5.5% | 28.1% | 13.3% | 342 | 414 |
+| 90th percentile (245 claims), share at most 25% | 19,837 | 7.2% | 36.7% | 15.4% | 342 | 414 |
+
+## Decision 2: the name-match cut-off
+
+8,000 recipients, 5,319 of them truly in the prescriber file.
+
+| Rule | Matches made | Right | Wrong | Precision | Recall |
+|---|---|---|---|---|---|
+| Exact cleaned name and state | 4,884 | 4,841 | 43 | 99.1% | 91.0% |
+| Similarity at least 1.00 | 4,956 | 4,912 | 44 | 99.1% | 92.3% |
+| Similarity at least 0.98 | 4,989 | 4,930 | 59 | 98.8% | 92.7% |
+| Similarity at least 0.96 | 5,033 | 4,954 | 79 | 98.4% | 93.1% |
+| Similarity at least 0.94 | 5,099 | 4,993 | 106 | 97.9% | 93.9% |
+| Similarity at least 0.92 | 5,163 | 5,006 | 157 | 97.0% | 94.1% |
+| Similarity at least 0.90 | 5,280 | 5,010 | 270 | 94.9% | 94.2% |
+| Similarity at least 0.88 | 5,472 | 5,013 | 459 | 91.6% | 94.2% |
+| Similarity at least 0.85 | 5,837 | 5,014 | 823 | 85.9% | 94.3% |
+----- done in 2 seconds
+
+===== S. The summary: my numbers beside the build's
+> python checks/run_summary.py
+# Run summary after my decisions: my numbers beside the build's
+
+My run of 2026-11-30, on Windows 10 (10.0.26320), AMD Ryzen 7 4800H with Radeon Graphics, 16 threads.
+
+Packages: Python 3.11.9, numpy 2.4.4, pandas 2.3.3, pyarrow 26.0.1, pyspark 3.5.3, pytest 9.2.0, Java openjdk version "17.0.19" 2026-04-21.
+
+Sources: the 2024 Open Payments general payments file (OP_DTL_GNRL_PGYR2024_P06302026_06032026.csv, last modified Tue, 02 Jun 2026 10:02:30 GMT), and CMS's Medicare Part D Prescribers by Provider and Drug, data years 2024 and 2023, through its data service.
+
+The reference is the build of November 23, 2026, on Linux with Python 3.13, the same pinned packages, and the same two publications. Numbers are compared as parsed values, not as bytes, and count as the same when they agree to nine significant digits.
+
+Settings changed since the build: settings.json, monitors.json. Numbers that depend on them differ by design. RUN_SUMMARY.md keeps the comparison made with the build's settings.
+
+**428 of 454 numbers are the same as the build's. The target list: DIFFERENT, see below.**
+
+## The numbers that matter
+
+| What | The build, Nov 23 | My run, 2026-11-30 | Result |
+|---|---|---|---|
+| Payment rows read from the full 2024 file | 15,498,687 | 15,498,687 | same |
+| Payment rows naming a product of the class | 208,343 | 208,343 | same |
+| Payment rows naming Xarelto | 77,621 | 77,621 | same |
+| Prescribing rows, 2024 | 412,675 | 412,675 | same |
+| Prescribing rows, 2023 | 390,726 | 390,726 | same |
+| Prescribers of the class, 2024 | 276,655 | 276,655 | same |
+| Class claims, 2024 | 29,436,340 | 29,436,340 | same |
+| Class claims, 2023 | 26,561,216 | 26,561,216 | same |
+| Project physicians found among the class's prescribers | 68,910 | 68,910 | same |
+| ... as a share of the project's 288,942 | 23.8% | 23.8% | same |
+| Class prescribers who are in the project | 24.9% | 24.9% | same |
+| Class claims those prescribers hold | 39.3% | 39.3% | same |
+| Class prescribers who are NPs or PAs | 89,531 | 89,531 | same |
+| High tier: prescribers | 27,574 | 27,574 | same |
+| High tier: fewest class claims | 246 | 246 | same |
+| High tier: share of class claims | 50.0% | 50.0% | same |
+| Low tier: brand share | 12.1% | 12.1% | same |
+| Target rule: class claims floor | 108 | 108 | same |
+| Target list: prescribers | 47,214 | 36,105 | **different** |
+| Target list: share of all prescribers | 17.1% | 13.1% | **different** |
+| Target list: share of class claims | 51.5% | 39.5% | **different** |
+| Target list: brand share | 15.0% | 12.8% | **different** |
+| Target list: no brand row | 4,313 | 4,313 | same |
+| Brand share of the class, 2024 | 20.0% | 20.0% | same |
+| Brand claims, 2023 | 5,892,811 | 5,892,811 | same |
+| Brand claims, 2024 | 5,888,827 | 5,888,827 | same |
+| Change: prescribers who left the file | -167,366 | -167,366 | same |
+| Change: prescribers new to the file | 177,773 | 177,773 | same |
+| Change: mix | 404,498 | 404,498 | same |
+| Change: rate | -418,889 | -418,889 | same |
+| Change: total | -3,984 | -3,984 | same |
+| Prescribers in both years | 221,336 | 221,336 | same |
+| Payment records naming the brand | 77,621 | 77,621 | same |
+| Their dollars | $5,217,597 | $5,217,597 | same |
+| Their median | $19.29 | $19.29 | same |
+| Paid recipients found among the prescribers | 59.0% | 59.0% | same |
+| Brand share, no payment naming the brand | 18.9% | 18.9% | same |
+| Brand share, paid over $1,000 | 51.7% | 51.7% | same |
+| Prescribers paid over $1,000 | 224 | 224 | same |
+| Recipients truly in the prescriber file (of 8,000) | 5,319 | 5,319 | same |
+| Exact matching: precision | 99.1% | 99.1% | same |
+| Exact matching: recall | 91.0% | 91.0% | same |
+| Exact matching: wrong matches | 43 | 43 | same |
+| At 0.92: precision | 97.0% | 97.0% | same |
+| At 0.92: recall | 94.1% | 94.1% | same |
+| At 0.92: wrong matches | 157 | 157 | same |
+| At 0.90: wrong matches | 270 | 270 | same |
+| Monitor: last name agrees | 97.7% | 97.7% | same |
+| Monitor: state agrees | 98.6% | 98.6% | same |
+| Monitor: specialty group agrees | 96.8% | 96.8% | same |
+| Monitor: hidden patient counts | 54.6% | 54.6% | same |
+
+## Every number, by file
+
+| File | Numbers the same | Text the same |
+|---|---|---|
+| class_payments_profile.json | 8 of 8 | 1 of 1 |
+| prescribing_profile.json | 28 of 28 | 2 of 2 |
+| prescribing_layer.json | 298 of 312 | 85 of 85 |
+| name_matching.json | 65 of 73 | 1 of 12 |
+| monitors.json | 29 of 33 | 60 of 75 |
+| target_list.csv | 216,630 of 216,630 cells | 36,105 rows in my run, 47,214 in the build, 36,105 NPIs in both |
+
+## What differs
+
+| File | Where | The build | My run |
+|---|---|---|---|
+| prescribing_layer.json | targets.also_in_the_project | 17807 | 13069 |
+| prescribing_layer.json | targets.by_group.All other | 2161 | 1724 |
+| prescribing_layer.json | targets.by_group.Cardiology | 12617 | 9453 |
+| prescribing_layer.json | targets.by_group.Family practice | 9681 | 7261 |
+| prescribing_layer.json | targets.by_group.Hematology and oncology | 914 | 633 |
+| prescribing_layer.json | targets.by_group.Internal medicine | 11967 | 9355 |
+| prescribing_layer.json | targets.by_group.Nurse practitioner | 7563 | 5972 |
+| prescribing_layer.json | targets.by_group.Physician assistant | 2311 | 1707 |
+| prescribing_layer.json | targets.class_claims_they_hold | 15173050.0 | 11637365.0 |
+| prescribing_layer.json | targets.prescribers | 47214 | 36105 |
+| prescribing_layer.json | targets.rule.brand_share_at_most | 0.25 | 0.2 |
+| prescribing_layer.json | targets.share_of_all_prescribers | 0.1706602085630117 | 0.1305055032441127 |
+| prescribing_layer.json | targets.share_of_class_claims | 0.5154530080845648 | 0.39534007964305345 |
+| prescribing_layer.json | targets.their_brand_share | 0.15036357225475433 | 0.12799177477031956 |
+| name_matching.json | at_the_chosen_cut_off.cut_off | 0.92 | 0.96 |
+| name_matching.json | at_the_chosen_cut_off.matches_made | 5163 | 5033 |
+| name_matching.json | at_the_chosen_cut_off.precision | 0.9695913228742978 | 0.9843035962646532 |
+| name_matching.json | at_the_chosen_cut_off.recall | 0.9411543523218651 | 0.9313780785862004 |
+| name_matching.json | at_the_chosen_cut_off.right | 5006 | 4954 |
+| name_matching.json | at_the_chosen_cut_off.tied_and_left_unmatched | 27 | 21 |
+| name_matching.json | at_the_chosen_cut_off.wrong | 157 | 79 |
+| name_matching.json | chosen_cut_off | 0.92 | 0.96 |
+| name_matching.json | example_pairs.found_only_by_fuzzy[0] | SOTOMONTE ARIZA, JUAN / SOTOMONTE ARIZA, JUAN CARLOS (0.95) | OSBORNE, LA DONNA / OSBORNE, LADONNA (0.99) |
+| name_matching.json | example_pairs.found_only_by_fuzzy[1] | OSBORNE, LA DONNA / OSBORNE, LADONNA (0.99) | VAN RIESSEN, JAMES / VANRIESSEN, JAMES (0.99) |
+| name_matching.json | example_pairs.found_only_by_fuzzy[2] | VAN RIESSEN, JAMES / VANRIESSEN, JAMES (0.99) | VALURE, ELIZABETH / VALURE, ELIZABETH ANN (0.98) |
+| name_matching.json | example_pairs.found_only_by_fuzzy[3] | VALURE, ELIZABETH / VALURE, ELIZABETH ANN (0.98) | MANIAR, MIHER / MANIAR, MIHIR (0.96) |
+| name_matching.json | example_pairs.found_only_by_fuzzy[4] | LEUNG, WAI LAP / LEUNG, WAI (0.95) | WALLACE, MELAINE / WALLACE, MELANIE (0.99) |
+| name_matching.json | example_pairs.found_only_by_fuzzy[5] | AUSTREIM, MELISSA / AUSTREIM KRELL, MELISSA (0.95) | ATTIA, NADAR / ATTIA, NADER (0.96) |
+| name_matching.json | example_pairs.wrong[1] | HAWKINS, DAVID / HARKINS, DAVID (0.95) | PATEL, EKTABEN / PATEL, EKTA (0.97) |
+| name_matching.json | example_pairs.wrong[2] | PATEL, EKTABEN / PATEL, EKTA (0.97) | SINGH, SUNDEEP / SINGH, SANDEEP (0.97) |
+| name_matching.json | example_pairs.wrong[3] | HAM, ASHLEY / HAM, HALEY (0.95) | HILL, LINDA / HILL, LINDSAY (0.98) |
+| name_matching.json | example_pairs.wrong[4] | WILSON, REBECCA / WILSON, REBEKKAH (0.95) | JACKSON, ALLISON / JACKSON, ALISON (0.98) |
+| name_matching.json | example_pairs.wrong[5] | HARVEY, JAMES / HARTY, JAMES (0.93) | PATEL, PRITESH / PATEL, PRIYESH (0.97) |
+| monitors.json | [brand_claims_change].max | 0.1 | 0.05 |
+| monitors.json | [brand_claims_change].min | -0.1 | -0.05 |
+| monitors.json | [brand_claims_change].owner | to be named | Brand analytics lead |
+| monitors.json | [brand_names_not_in_settings].owner | to be named | Brand analytics lead |
+| monitors.json | [class_claims_change].max | 0.15 | 0.2 |
+| monitors.json | [class_claims_change].min | -0.15 | 0.0 |
+| monitors.json | [class_claims_change].owner | to be named | Brand analytics lead |
+| monitors.json | [class_payment_rows_without_npi].owner | to be named | Pipeline owner |
+| monitors.json | [duplicate_prescriber_drug_rows].owner | to be named | Pipeline owner |
+| monitors.json | [last_name_agreement].owner | to be named | Data steward (people and matching) |
+| monitors.json | [npi_not_ten_digits].owner | to be named | Pipeline owner |
+| monitors.json | [paid_recipients_found_among_prescribers].owner | to be named | Data steward (people and matching) |
+| monitors.json | [patient_count_hidden_share].owner | to be named | Pipeline owner |
+| monitors.json | [payments_rows_read].owner | to be named | Pipeline owner |
+| monitors.json | [prescribing_rows_change].owner | to be named | Pipeline owner |
+| monitors.json | [project_physicians_found_among_prescribers].owner | to be named | Data steward (people and matching) |
+| monitors.json | [rows_under_the_publication_floor].owner | to be named | Pipeline owner |
+| monitors.json | [specialty_agreement].owner | to be named | Data steward (people and matching) |
+| monitors.json | [state_agreement].owner | to be named | Data steward (people and matching) |
+
+
+The target list: 36,105 rows in my run, 47,214 in the build, 36,105 NPIs in both, 0 cells that differ.
+
+## The run's checks
+
+| Check | Result |
+|---|---|
+| Half the 2024 rows in a copy: prescribing_rows_change fails and stops | pass |
+| The job's tables against step 12: 15 of 15 the same | pass |
+| The job on the halved copy: stopped at monitors, nothing built | pass |
+
+Every line is in results/run_comparison.csv. The run's own output is results/run_log.txt.
+----- done in 3 seconds
+
+===== All steps finished
+     15 s   6. The prescribing layer: join, segments, target list, share, the change in orde
+     79 s   7. Name matching, scored against the NPI
+      7 s   8a. The fifteen monitors
+     12 s   8b. A planted defect: the 2024 extract cut to half in a copy
+     43 s   9a. The job on local Spark: bronze, monitors, silver, gold, as parquet tables
+      2 s   9b. The job's tables against the layer's numbers (pipeline step 12)
+     24 s   9c. The job on the halved copy: it must stop at its monitors task
+      2 s   D. The options for decisions 1 and 2, on this run's data
+      3 s   S. The summary: my numbers beside the build's
+    190 s   in all

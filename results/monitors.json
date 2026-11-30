@@ -1,0 +1,140 @@
+[
+ {
+  "name": "payments_rows_read",
+  "what": "Rows read from the full Open Payments file",
+  "min": 14000000,
+  "owner": "Pipeline owner",
+  "on_failure": "stop",
+  "value": 15498687,
+  "passed": true
+ },
+ {
+  "name": "class_payment_rows_without_npi",
+  "what": "Share of the class's payment rows with no NPI",
+  "max": 0.01,
+  "owner": "Pipeline owner",
+  "on_failure": "warn",
+  "value": 0.0006383703796143859,
+  "passed": true
+ },
+ {
+  "name": "prescribing_rows_change",
+  "what": "Change in the class's prescribing rows from last year",
+  "min": -0.15,
+  "max": 0.15,
+  "owner": "Pipeline owner",
+  "on_failure": "stop",
+  "value": 0.05617491541387065,
+  "passed": true
+ },
+ {
+  "name": "duplicate_prescriber_drug_rows",
+  "what": "Rows that repeat a prescriber and drug within a year",
+  "max": 0,
+  "owner": "Pipeline owner",
+  "on_failure": "stop",
+  "value": 0,
+  "passed": true
+ },
+ {
+  "name": "npi_not_ten_digits",
+  "what": "Prescribing rows whose NPI is not ten digits",
+  "max": 0,
+  "owner": "Pipeline owner",
+  "on_failure": "stop",
+  "value": 0,
+  "passed": true
+ },
+ {
+  "name": "rows_under_the_publication_floor",
+  "what": "Prescribing rows with 10 or fewer claims, which the file should never hold",
+  "max": 0,
+  "owner": "Pipeline owner",
+  "on_failure": "stop",
+  "value": 0,
+  "passed": true
+ },
+ {
+  "name": "patient_count_hidden_share",
+  "what": "Share of prescribing rows whose patient count is hidden",
+  "max": 0.6,
+  "owner": "Pipeline owner",
+  "on_failure": "warn",
+  "value": 0.5460616708063246,
+  "passed": true
+ },
+ {
+  "name": "brand_names_not_in_settings",
+  "what": "Brand names in the class's rows that settings.json does not list",
+  "max": 1,
+  "owner": "Brand analytics lead",
+  "on_failure": "warn",
+  "value": 1,
+  "passed": true
+ },
+ {
+  "name": "class_claims_change",
+  "what": "Change in the class's claims from last year",
+  "min": 0.0,
+  "max": 0.2,
+  "owner": "Brand analytics lead",
+  "on_failure": "warn",
+  "value": 0.10824519479831052,
+  "passed": true
+ },
+ {
+  "name": "brand_claims_change",
+  "what": "Change in the brand's claims from last year",
+  "min": -0.05,
+  "max": 0.05,
+  "owner": "Brand analytics lead",
+  "on_failure": "warn",
+  "value": -0.0006760780211685358,
+  "passed": true
+ },
+ {
+  "name": "paid_recipients_found_among_prescribers",
+  "what": "Share of the brand's paid recipients found among the class's prescribers",
+  "min": 0.5,
+  "owner": "Data steward (people and matching)",
+  "on_failure": "warn",
+  "value": 0.5903587317677536,
+  "passed": true
+ },
+ {
+  "name": "project_physicians_found_among_prescribers",
+  "what": "Share of this project's physicians found among the class's prescribers",
+  "min": 0.2,
+  "owner": "Data steward (people and matching)",
+  "on_failure": "warn",
+  "value": 0.23849076977386466,
+  "passed": true
+ },
+ {
+  "name": "last_name_agreement",
+  "what": "For people in both files, share whose cleaned last name is the same",
+  "min": 0.95,
+  "owner": "Data steward (people and matching)",
+  "on_failure": "warn",
+  "value": 0.977010397786893,
+  "passed": true
+ },
+ {
+  "name": "state_agreement",
+  "what": "For people in both files, share whose state is the same",
+  "min": 0.9,
+  "owner": "Data steward (people and matching)",
+  "on_failure": "warn",
+  "value": 0.9858342077649528,
+  "passed": true
+ },
+ {
+  "name": "specialty_agreement",
+  "what": "For people in both files with a specialty that can be compared, share whose specialty group is the same",
+  "min": 0.85,
+  "owner": "Data steward (people and matching)",
+  "on_failure": "warn",
+  "value": 0.9678791746436929,
+  "passed": true
+ }
+]
