@@ -6,7 +6,7 @@
 
 An independent project on public data. The repository keeps its first name, pharma-compliance-spend-analytics.
 
-**Status, November 23, 2026.** The notebooks (version 1, May 2026) are unchanged. Version 2 adds the scripts in `pipeline/` and `databricks/`, 31 offline checks and a limits section. Every version 2 step was run on a laptop-sized machine on the real public files. The Databricks job has run on local Spark with parquet tables only: it has not run in a Databricks workspace or on Delta tables yet. Read [Limits](#limits) before any number here.
+**Status, November 30, 2026.** The notebooks (version 1, May 2026) are unchanged; the committed output files no longer carry physicians' names. Version 2 adds the scripts in `pipeline/` and `databricks/`, 31 offline checks, 15 data-quality monitors and a limits section. I ran every version 2 step on my own Windows laptop on November 30, 2026, from fresh downloads of the public files: all 454 numbers and the 47,214-row target list of the November 23 build came out the same (`results/RUN_SUMMARY.md`). I then made the three open decisions ([DECISIONS.md](DECISIONS.md)), and the numbers below use them. The same day the job ran in Databricks Free Edition on Delta tables, matched my laptop to the claim, and stopped at its monitors when fed a halved file. Read [Limits](#limits) before any number here.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org)
 [![Pandas](https://img.shields.io/badge/Pandas-2.0%2B-150458.svg?logo=pandas&logoColor=white)](https://pandas.pydata.org)
@@ -190,13 +190,15 @@ The top 10 HIGH-risk physicians by total payment value are **all orthopedic-rela
 - **One program year,** and CMS republishes each year's file as records are corrected, so counts differ a little between publications.
 - **The prescribing data is Medicare Part D only.** No commercial plans, Medicaid or cash. A prescriber and drug with 10 or fewer claims is left out of the file, and patient counts of 1 to 10 are hidden. Rows are yearly totals for a prescriber and drug: there is no patient-level data, so nothing about switching or persistence. It may not show a prescriber's whole practice. Drug cost is before manufacturer rebates. There is no account hierarchy and no sales call data. It is not IQVIA, Komodo or Veeva data.
 - **Payments beside prescribing is a description, not a cause.** See the note under that table.
-- **The Databricks job has not run in Databricks.** It was run on local Spark with parquet tables. Delta tables, the volume and the job definition are untested until its first run in a workspace.
+- **The Databricks job ran twice, by hand,** in Databricks Free Edition on November 30, 2026. It has no schedule, and nothing here is a production pipeline.
+- **Name-match rates rest on one sample** of 8,000 payment recipients.
+- **The monitor limits rest on thin history.** The year-over-year limits use five years of CMS's own totals; the others use one year of joins.
 
 ---
 
 ## Version 2: the prescribing layer
 
-Public Medicare Part D prescribing data for one drug class, beside this project's payments data. The class, the brand and the target rule are settings in `settings.json`, and they are open decisions ([DECISIONS.md](DECISIONS.md)). The build uses the direct oral anticoagulants (apixaban, rivaroxaban, dabigatran, edoxaban) with Xarelto as the brand: 412,675 prescriber-and-drug rows for 276,655 prescribers in 2024, and 390,726 rows in 2023.
+Public Medicare Part D prescribing data for one drug class, beside this project's payments data. The class, the brand and the target rule are settings in `settings.json`, and my choices and reasons are in [DECISIONS.md](DECISIONS.md). The build uses the direct oral anticoagulants (apixaban, rivaroxaban, dabigatran, edoxaban) with Xarelto as the brand: 412,675 prescriber-and-drug rows for 276,655 prescribers in 2024, and 390,726 rows in 2023.
 
 One rule of the file shapes everything: a prescriber and drug with 10 or fewer claims is left out. A prescriber with no row for the brand wrote between 0 and 10 claims for it, not zero.
 
@@ -214,7 +216,7 @@ One rule of the file shapes everything: a prescriber and drug with 10 or fewer c
 
 A tenth of prescribers write half of the class. The low tier's brand share reads low partly because of the publication floor: a small prescriber's brand row is the first to fall under 11 claims.
 
-The target rule in the build: class claims at or above the 75th percentile (108 claims) and a brand share of at most 25%. 47,214 prescribers meet it, 17.1% of all. They hold 51.5% of the class's claims and give the brand 15.0% of them. 4,313 of them have no brand row at all, which at this volume means a share of at most 8.5%, so they still meet the rule. The list is `results/target_list.csv`: NPI, specialty, state and the counts, with no names.
+My target rule: class claims at or above the 75th percentile (108 claims) and a brand share of at most 20%, the brand's own share of the whole class. 36,105 prescribers meet it, 13.1% of all. They hold 39.5% of the class's claims and give the brand 12.8% of them. 4,313 of them have no brand row at all, which at this volume means a share of at most 8.5%, so they still meet the rule. The build's rule allowed a share of up to 25% and gave 47,214 prescribers; at 25%, prescribers above the brand's national share were on a "low share" list. The list is `results/target_list.csv`: NPI, specialty, state and the counts, with no names. It is a segment, not a call list.
 
 ### The brand's share of the class
 
@@ -257,12 +259,14 @@ Both public files carry the NPI, so this project joins on it. Many real sources 
 | Rule | Matches made | Wrong | Precision | Recall |
 |---|---|---|---|---|
 | Exact cleaned name and state, one candidate only | 4,884 | 43 | 99.1% | 91.0% |
-| Similarity at least 0.96 | 5,033 | 79 | 98.4% | 93.1% |
+| Similarity at least 0.96 (my cut-off) | 5,033 | 79 | 98.4% | 93.1% |
 | Similarity at least 0.92 (the build's setting) | 5,163 | 157 | 97.0% | 94.1% |
 | Similarity at least 0.88 | 5,472 | 459 | 91.6% | 94.2% |
 | Similarity at least 0.85 | 5,837 | 823 | 85.9% | 94.3% |
 
-Similarity is Jaro-Winkler on the cleaned last name (60%) and first name (40%), among candidates in the same state with the same first letter of the last name. Exact matching already finds 91%. Fuzzy matching adds about 3 points of recall, by catching a missing middle name or a space ("VAN RIESSEN" and "VANRIESSEN"), and below 0.92 it adds almost nothing but wrong matches: different people such as "WILKES, ANDREW" and "WILKS, ANDREW". Even exact matching is wrong 43 times, because two people in one state can share a name. The cut-off is an open decision.
+Similarity is Jaro-Winkler on the cleaned last name (60%) and first name (40%), among candidates in the same state with the same first letter of the last name. Exact matching already finds 91%. Fuzzy matching adds about 3 points of recall, by catching a missing middle name or a space ("VAN RIESSEN" and "VANRIESSEN"), and below 0.92 it adds almost nothing but wrong matches: different people such as "WILKES, ANDREW" and "WILKS, ANDREW". Even exact matching is wrong 43 times, because two people in one state can share a name.
+
+I set the cut-off at 0.96. A payment put on the wrong person's record costs more than a missed match, which goes to a person to look at. 0.92 finds one point more and doubles the wrong matches. I also measured one change of my own: requiring the same city in the block. Wrong matches at 0.96 fell from 79 to 6, but recall fell from 93.1% to 80.1%, because the city agrees for only 82.8% of true pairs. I did not adopt it; the city still breaks ties (`results/change_city_blocking.md`).
 
 ## Version 2: data-quality monitors
 
@@ -276,7 +280,9 @@ Fifteen monitors watch the two files and the joins between them. Each has a limi
 | Joins | Share of paid recipients, and of this project's physicians, found among the prescribers |
 | The same person in both files | Last name, state and specialty group agree (97.7%, 98.6% and 96.8% in the build) |
 
-The limits are placeholders set around the first measured values, so a first run cannot fail them. What the tests prove instead is that each monitor fails when its defect is planted: a halved file, a duplicated row, a short NPI, a row of 7 claims, a swapped specialty. The limits and the owners are open decisions.
+The tests plant a defect for each monitor and check that it fails: a halved file, a duplicated row, a short NPI, a row of 7 claims, a swapped specialty. In my run, a copy of the 2024 extract cut to half failed the row-change monitor and stopped the job (`results/planted_defect.md`).
+
+My limits and owners: the five stop monitors stay as built, since four are hard rules of the files and the fifth (rows within 15% of last year) is twice the largest yearly change from 2019 to 2024. The class's claims warn outside 0% to +20% and the brand's outside -5% to +5%, from five years of CMS's Part D totals (class +8% to +10% a year, Xarelto -0.5% to +2.0%). Each monitor has an owner by role: pipeline owner, brand analytics lead, data steward. The reasons are in [DECISIONS.md](DECISIONS.md).
 
 ## Version 2: the pipeline as a Databricks job
 
@@ -289,7 +295,17 @@ The limits are placeholders set around the first measured values, so a first run
 | silver | One row for each prescriber and year. Brand payments for each recipient. The five payment features of notebook 03 for each recipient, in Spark SQL |
 | gold | Volume tiers, the brand's share by specialty and by state, the target list, and the year-over-year change in its parts |
 
-In Databricks the tables are Delta tables in a schema. On a laptop the same code runs with `--format parquet`, which is how it has been run: the job's change table matches the pandas step to the claim, and its target list has the same 47,214 prescribers. The rule tiers and the Isolation Forest stay in the notebooks and are not part of the job.
+On a laptop the same code runs with `--format parquet`. On my run its tables matched the pandas step on 15 of 15 checks (`results/job_check.md`).
+
+On November 30, 2026 I ran it in Databricks Free Edition, on serverless compute:
+
+1. A schema `workspace.prescribing` with a volume holding the three extracts, and a second schema `workspace.prescribing_defect` holding the same files with the 2024 extract cut to half.
+2. This repository as a Git folder, on the branch being tested.
+3. A job `prescribing-layer` with four Python script tasks (`databricks/job.json`) and two job parameters, `source` and `schema`.
+4. The first run: all four tasks succeeded and wrote 11 Delta tables. From the SQL editor: 536,813 prescriber-years, 36,105 on the target list, 27,574 in the high tier, and the change as -167,366, +177,773, +404,498, -418,889 and -3,984. Every one equals my laptop.
+5. The second run, on the halved copy: bronze loaded, the monitors task failed with `Stopped by: prescribing_rows_change`, and silver and gold never ran.
+
+What the workspace needed that the files did not have: on Databricks the job takes the session Databricks gives it, it finds `settings.json` when run without `__file__`, and the job takes its source and schema as parameters so a bad file can be tested in a schema of its own. The rule tiers and the Isolation Forest stay in the notebooks and are not part of the job.
 
 ## Version 2: how to run it
 
@@ -304,7 +320,9 @@ python pipeline/14_monitors.py
 python databricks/prescribing_job.py --task all --source data/prescribing --target data/prescribing/tables --format parquet    # needs Java
 ```
 
-The downloads go to `data/prescribing/`, which is not committed. CMS republishes both files, so a later download gives slightly different numbers.
+Or all of it in one go: `python run_all.py` runs steps 10 to 14, a planted defect, the job, its checks and a summary against the reference, and writes `results/run_log.txt`. On Windows, PySpark 3.5 needs Python 3.11, `winutils.exe` under `C:\hadoop\bin`, and Spark on 2 cores; `run_all.py` sets the last two.
+
+The downloads go to `data/prescribing/`, which is not committed. CMS republishes both files, so a later download can give slightly different numbers.
 
 ---
 
@@ -323,14 +341,14 @@ The downloads go to `data/prescribing/`, which is not committed. CMS republishes
 pharma-compliance-spend-analytics/
 ├── notebooks/                      Version 1: 01 features and rules, 02 Isolation Forest, 03 PySpark
 ├── sql/snowflake_queries.sql       Version 1: the findings in Snowflake SQL
-├── output/                         Version 1: feature tables and figures
+├── output/                         Version 1: feature tables (no names since Nov 30, 2026; notebook 01 rebuilds them) and figures
 ├── pipeline/                       Version 2: steps 10 to 14, names.py, monitors.py, common.py
 ├── databricks/                     Version 2: prescribing_job.py and job.json
 ├── tests/                          Version 2: 31 offline checks and a small sample of the public files
 ├── results/                        Version 2: what each step measured
 ├── settings.json                   The drug class, the brand, the target rule, the name-match cut-off
 ├── monitors.json                   Each monitor's limit, owner and consequence
-├── DECISIONS.md                    The open decisions and the ones built in
+├── DECISIONS.md                    My three decisions, my own change, and the choices built in
 ├── requirements.txt                The notebooks' environment
 └── requirements-pipeline.txt       Version 2's steps and tests, pinned
 ```
@@ -483,6 +501,14 @@ The question this answers: *"What do you do when Pandas isn't enough?"* This not
 - **Domain rules outperform pure statistics.** A naïve "flag everyone with `top_company_share > 0.7`" rule would have flagged 50%+ of the dataset because the median share is 1.0 (most physicians who receive payments only get them from one rep). Adding a $500 monetary floor to the concentration rule cut the flag rate from 73.7% to 17.7% without losing a single HIGH-tier HCP.
 - **Tiered triage matters.** Compliance teams can't review 50,000 flags. They can review ~5,000 HIGH-tier flags. The tier system isn't theoretical polish. It's the difference between a system that gets adopted and one that gets ignored.
 - **Specialty-level structure is a finding, not a parameter.** Going in, I expected anomalies to be distributed across specialties. The data revealed that orthopedic surgery is structurally captured by four device manufacturers, a finding that wouldn't have surfaced without specialty-level grouping in the analysis.
+
+### What I learned in version 2
+
+- **A flat number can hide two large moves.** The brand's claims fell by 3,984. Taken in a fixed order, that was +404,498 from class growth and -418,889 from a falling share.
+- **A perfect string match is not a perfect person match.** Exact name and state was wrong 43 times in 8,000, because two people in one state can share a name.
+- **A tighter block is not free.** Adding the city removed most wrong matches and lost one true match in eight, because people are paid at one address and prescribe at another.
+- **A limit needs history.** The limits I can defend best are the ones with five years of CMS totals behind them.
+- **A monitor is proved by breaking the data.** A halved file stopped the job on my laptop and in Databricks before anything was built on it.
 
 ---
 

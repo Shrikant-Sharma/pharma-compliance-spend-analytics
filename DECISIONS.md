@@ -1,7 +1,7 @@
 # Decisions
 
-Version 2 of this project leaves three decisions open. They are yours. For each one this file gives the
-question, the options, what each costs and gains, and where the evidence is. Part 2 lists the choices
+Version 2 of this project left three decisions open, and I made them on November 30, 2026. For each one this
+file gives the question, the options, what each costs and gains, where the evidence is, and my decision. Part 2 lists the choices
 already built in, with their reasons, so you can defend them or change them.
 
 Every number here was first measured in the build of November 23, 2026. I ran the whole pipeline again on
@@ -9,7 +9,7 @@ my own Windows laptop on November 30, 2026, from fresh downloads of the same two
 454 numbers and the 47,214-row target list came out the same. So the numbers below are mine, dated
 November 30, 2026. Part 1 now holds my three decisions, made that day.
 
-## Part 1. Open decisions
+## Part 1. The three decisions
 
 ### Decision 1. The drug class, the brand and the target rule
 
@@ -80,7 +80,7 @@ added match is wrong. The rates come from one sample of 8,000 recipients, so I q
 ### Decision 3. Each monitor's limit and owner
 
 **The question.** Fifteen monitors each need a limit, an owner, and a consequence: stop the tables or
-warn. `monitors.json` holds placeholders, and every owner reads "to be named".
+warn. In the build, `monitors.json` held placeholders, and every owner read "to be named".
 
 **What is there now.** [results/monitors.md](results/monitors.md) lists each monitor with its value and
 its limit. The limits were set around the first measured values, so the first run passes all fifteen by
