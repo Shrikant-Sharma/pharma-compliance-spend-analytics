@@ -1,5 +1,5 @@
 """
-Fast mode: every step of the run that needs no key, no account and no decision, in order.
+Every step of the run that needs no key, no account and no decision, in order.
 
     python run_all.py              every step, from the start
     python run_all.py --from 6     from step 6 on: after a decision changes settings.json or monitors.json
@@ -7,7 +7,7 @@ Fast mode: every step of the run that needs no key, no account and no decision, 
 
 Each step runs with this folder's .venv Python. Its name, everything it prints and how long it took
 go to the screen and to results/run_log.txt. The run stops at the first failure and says how to start
-again from that step. The numbers are the run prompt's step numbers.
+again from that step. Each step has a short label (3 to 9, D and S): python run_all.py --list shows them.
 """
 import datetime
 import os

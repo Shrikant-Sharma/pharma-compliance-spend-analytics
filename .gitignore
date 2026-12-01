@@ -11,3 +11,6 @@ output/payments_sampled.csv
 data/prescribing/
 .pytest_cache/
 spark-warehouse/
+# PowerShell logs of a run; results/run_log.txt is the run's own record and stays
+results/*_log*.txt
+!results/run_log.txt
