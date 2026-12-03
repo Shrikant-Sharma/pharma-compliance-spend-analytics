@@ -168,7 +168,7 @@ Either method alone misses ~67–72% of what the other catches. The pair is stri
 
 ### Top HIGH-tier physicians by the screen
 
-The top 10 HIGH-risk physicians by total payment value are **all orthopedic-related specialists**, with **9 of 10 receiving over 99% of their payments from a single device manufacturer**:
+Of the top 10 HIGH-risk physicians by total payment value, **9 of 10 are orthopedic specialists**, with **8 of 10 receiving over 99% of their payments from a single device manufacturer**:
 
 | Rank | Specialty | State | Total Paid | Frequency | Top Company | Share |
 |---|---|---|---|---|---|---|
@@ -506,7 +506,7 @@ The question this answers: *"What do you do when Pandas isn't enough?"* This not
 ## What I Learned
 
 - **Right-skew breaks z-score.** On `total_payment_value`, z-score within specialty flagged 1.5% of HCPs, *fewer* than the 2.3% expected from a normal distribution. The standard deviation was inflated badly enough by the long tail that even genuine outliers fell below z=2. Switching to IQR caught **30,223 additional HCPs** that z-score missed.
-- **Domain rules outperform pure statistics.** A naïve "flag everyone with `top_company_share > 0.7`" rule would have flagged 50%+ of the dataset because the median share is 1.0 (most physicians who receive payments only get them from one rep). Adding a $500 monetary floor to the concentration rule cut the flag rate from 73.7% to 17.7% without losing a single HIGH-tier HCP.
+- **Domain rules outperform pure statistics.** A naïve "flag everyone with `top_company_share > 0.7`" rule would have flagged 50%+ of the dataset because the median share is 1.0 (most physicians who receive payments only get them from one rep). Adding a $500 monetary floor to the concentration rule cut the flag rate from 73.7% to 17.7%, while the HIGH tier went from 4,979 to 4,819 HCPs.
 - **Tiered triage matters.** Compliance teams can't review 50,000 flags. They can review ~5,000 HIGH-tier flags. The tier system isn't theoretical polish. It's the difference between a system that gets adopted and one that gets ignored.
 - **Specialty-level structure is a finding, not a parameter.** Going in, I expected anomalies to be distributed across specialties. The data revealed that orthopedic surgery is structurally captured by four device manufacturers, a finding that wouldn't have surfaced without specialty-level grouping in the analysis.
 
