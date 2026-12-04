@@ -522,7 +522,7 @@ The question this answers: *"What do you do when Pandas isn't enough?"* This not
 
 ## Author
 
-**Shrikant Sharma**. Data Scientist with about 8 years across pharma and financial services.
+**Shrikant Sharma**. Data Scientist | Machine Learning, Generative AI, NLP | Python, SQL, AWS
 
 - 🔗 [LinkedIn](https://www.linkedin.com/in/shrikant-sharma)
 - 🔗 [Tableau Public](https://public.tableau.com/app/profile/shrikant.sharma)
